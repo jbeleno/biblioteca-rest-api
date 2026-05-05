@@ -1,29 +1,45 @@
-import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from fastapi.testclient import TestClient
-from app.database import Base, get_db
-from app.main import app
+"""Pytest configuration for the Biblioteca API.
+
+Forces a SQLite test database **before** ``app.main`` is imported, so the
+production engine is never instantiated against PostgreSQL during tests.
+"""
 import os
 
-# Base de datos de prueba en memoria (SQLite)
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
+# IMPORTANT: must run before any ``app.*`` import so ``app.database`` picks
+# up the SQLite URL when its module-level engine is created.
+os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.database import Base, get_db
+from app.main import app
+
+TEST_DATABASE_URL = "sqlite:///./test.db"
+
+test_engine = create_engine(
+    TEST_DATABASE_URL,
+    connect_args={"check_same_thread": False},
 )
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+TestingSessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=test_engine,
+    expire_on_commit=False,
+)
 
 
 @pytest.fixture(scope="function")
 def db():
-    Base.metadata.create_all(bind=engine)
-    db = TestingSessionLocal()
+    Base.metadata.create_all(bind=test_engine)
+    session = TestingSessionLocal()
     try:
-        yield db
+        yield session
     finally:
-        db.close()
-        Base.metadata.drop_all(bind=engine)
+        session.close()
+        Base.metadata.drop_all(bind=test_engine)
 
 
 @pytest.fixture(scope="function")
@@ -33,7 +49,7 @@ def client(db):
             yield db
         finally:
             pass
-    
+
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
@@ -51,6 +67,5 @@ def sample_libro_data():
         "titulo": "Cien años de soledad",
         "isbn": "9788437604947",
         "ano_publicacion": 1967,
-        "autor_id": 1
+        "autor_id": 1,
     }
-

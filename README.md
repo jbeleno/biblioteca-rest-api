@@ -16,10 +16,12 @@ API REST en **FastAPI + PostgreSQL** para gestionar libros y autores: CRUD compl
 ## Highlights
 
 - 🧱 **Separación por capas**: `main.py` (routes) → `crud.py` (data access) → `models.py` + `schemas.py` (ORM + validación). Sin lógica mezclada en endpoints.
+- ⚡ **Stack actualizado**: SQLAlchemy 2.0 typed style (`Mapped[T]`, `mapped_column`), FastAPI `lifespan` (no `@on_event` deprecado), Pydantic V2 con `ConfigDict`, `datetime.now(UTC)` (no `utcnow` deprecado).
+- 🗄️ **Migraciones con Alembic** — el container ejecuta `alembic upgrade head` automáticamente en startup. Schema versionado, no `create_all()` ciego.
 - 🔍 **Búsqueda + filtros + paginación** con metadata (`total`, `skip`, `limit`) en todas las respuestas de listas.
-- ✅ **Validaciones de dominio** con Pydantic: ISBN-10/13 con limpieza de guiones, año entre 1000 y el año actual, longitudes de strings.
-- 🧪 **Tests por capa**: `test_crud.py`, `test_schemas.py`, `test_endpoints.py` + `conftest.py` con fixtures.
-- 🐳 **Entorno reproducible** con Docker Compose (Postgres con healthcheck + API con hot reload).
+- ✅ **Validaciones de dominio** con Pydantic V2: ISBN-10/13 con limpieza de guiones, año entre 1000 y el año actual, longitudes.
+- 🧪 **58 tests pasando** organizados por capa (CRUD, schemas, endpoints) con fixtures SQLite en memoria.
+- 🐳 **Entorno reproducible** con Docker Compose (Postgres con healthcheck + API con hot reload + Alembic auto-aplicado).
 - 📚 **Swagger/OpenAPI** auto-generado en `/docs` y `/redoc`.
 - 📦 **Seed data** (`app/data/seed.sql`) con 25 autores y 100+ libros para probar al instante.
 
@@ -85,8 +87,11 @@ source venv/bin/activate          # macOS/Linux
 
 pip install -r requirements.txt
 
-# Crear DB local y configurar .env con DATABASE_URL
-python -c "from app.database import init_db; init_db()"
+# Configurar .env con DATABASE_URL apuntando a tu Postgres local
+cp .env.example .env
+
+# Aplicar migraciones de Alembic
+alembic upgrade head
 
 uvicorn app.main:app --reload
 ```
@@ -235,7 +240,9 @@ biblioteca-rest-api/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py            # FastAPI app, routes, healthcheck
-│   ├── database.py        # Engine, sessionmaker, get_db, init_db
+│   ├── database.py        # Engine, sessionmaker, get_db, typed Base
+│   ├── alembic/           # Migraciones (configuradas por env.py)
+│   ├── alembic.ini
 │   ├── models.py          # SQLAlchemy ORM (Autor, Libro)
 │   ├── schemas.py         # Pydantic schemas + validators
 │   ├── crud.py            # Operaciones de datos
@@ -320,13 +327,12 @@ La idea es **defensa en profundidad**: varias capas, no depender de una sola.
 
 ## Mejoras pendientes (deuda técnica reconocida)
 
-- **Migrar `@app.on_event("startup")`** al patrón `lifespan` (deprecado en FastAPI ≥0.110).
-- **Migraciones formales con Alembic** en lugar de `Base.metadata.create_all()` para cambios incrementales en producción.
-- **Async DB** con `asyncpg` y SQLAlchemy 2.0 async sessions.
+- **Async DB** con `asyncpg` y SQLAlchemy 2.0 async sessions (cambia toda la capa de DB y los tests; alto valor bajo carga real).
 - **Auth real** con JWT (ver sección anterior).
 - **Rate limiting** (`slowapi`) en endpoints públicos.
 - **CI con GitHub Actions** que corra `pytest` en cada PR.
 - **Cursor-based pagination** opcional para datasets grandes.
+- **Endpoint de autores** explícito (hoy se gestionan implícitamente vía relación).
 
 ---
 
