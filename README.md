@@ -1,402 +1,335 @@
-# Biblioteca API
+# Biblioteca API — REST API para gestión de biblioteca
 
-API REST desarrollada con FastAPI para gestionar una biblioteca de libros y autores.
+[![Python](https://img.shields.io/badge/Python-3.11+-3670A0?style=flat-square&logo=python&logoColor=ffdd54)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat-square)](https://www.sqlalchemy.org/)
+[![Pytest](https://img.shields.io/badge/Pytest-7.4-0A9EDC?style=flat-square&logo=pytest&logoColor=white)](https://pytest.org/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
-## Descripción
+API REST en **FastAPI + PostgreSQL** para gestionar libros y autores: CRUD completo, búsqueda parcial case-insensitive, filtros y paginación. Suite de tests por capa (CRUD, schemas, endpoints), validaciones de dominio (ISBN, año), y entorno reproducible con Docker Compose.
 
-API REST para gestionar una biblioteca con las siguientes funcionalidades:
+> Hecho como prueba técnica/portafolio: enfocado en mostrar **decisiones técnicas explícitas** — separación por capas, tests con fixtures, validaciones con Pydantic, healthcheck, paginación con metadata — y respondidas en la sección de **Preguntas Técnicas** al final.
 
-- Gestión de libros (CRUD)
-- Búsqueda por título o autor
-- Filtros por autor o año de publicación
-- Paginación
-- Validaciones de datos (ISBN, años, longitudes)
-- Documentación interactiva (Swagger/OpenAPI)
+---
 
-## Tecnologías Utilizadas
+## Highlights
 
-- **FastAPI**: Framework web moderno y rápido para construir APIs
-- **PostgreSQL**: Base de datos relacional
-- **SQLAlchemy**: ORM para interactuar con la base de datos
-- **Pydantic**: Validación de datos y serialización
-- **Pytest**: Framework de pruebas unitarias e integración
-- **Docker & Docker Compose**: Contenedorización de la aplicación
-- **Uvicorn**: Servidor ASGI para ejecutar FastAPI
+- 🧱 **Separación por capas**: `main.py` (routes) → `crud.py` (data access) → `models.py` + `schemas.py` (ORM + validación). Sin lógica mezclada en endpoints.
+- 🔍 **Búsqueda + filtros + paginación** con metadata (`total`, `skip`, `limit`) en todas las respuestas de listas.
+- ✅ **Validaciones de dominio** con Pydantic: ISBN-10/13 con limpieza de guiones, año entre 1000 y el año actual, longitudes de strings.
+- 🧪 **Tests por capa**: `test_crud.py`, `test_schemas.py`, `test_endpoints.py` + `conftest.py` con fixtures.
+- 🐳 **Entorno reproducible** con Docker Compose (Postgres con healthcheck + API con hot reload).
+- 📚 **Swagger/OpenAPI** auto-generado en `/docs` y `/redoc`.
+- 📦 **Seed data** (`app/data/seed.sql`) con 25 autores y 100+ libros para probar al instante.
 
-## Requisitos Previos
+## Stack
 
-Antes de comenzar, asegúrate de tener instalado:
+| Categoría | Tecnología |
+|---|---|
+| Framework | FastAPI 0.104 |
+| ORM | SQLAlchemy 2.0 (`pool_pre_ping=True`) |
+| Validación | Pydantic 2.5 + pydantic-settings |
+| Base de datos | PostgreSQL 15 (Alpine) |
+| Driver | psycopg2-binary |
+| Servidor | uvicorn (`[standard]`) |
+| Tests | pytest, pytest-asyncio, pytest-cov, httpx |
+| Contenerización | Docker + Docker Compose |
+| Config | python-dotenv |
 
-- **Python 3.11** o superior
-- **Docker** y **Docker Compose** (recomendado)
-- **Git** (para clonar el repositorio)
+---
 
-## Instalación
+## Quick start
 
-### Opción 1: Usando Docker (Recomendado)
-
-1. **Clonar el repositorio**:
-   ```bash
-   git clone <url-del-repositorio>
-   cd biblioteca-rest-api
-   ```
-
-2. **Crear archivo de variables de entorno**:
-   ```bash
-   cp .env.example .env
-   ```
-   Edita el archivo `.env` si necesitas cambiar la configuración por defecto.
-
-3. **Construir y ejecutar los contenedores**:
-   ```bash
-   docker-compose up --build
-   ```
-
-   Esto iniciará:
-   - PostgreSQL en el puerto 5435 (accesible desde tu máquina)
-   - La API FastAPI en el puerto 8000
-
-   **Nota:** Los contenedores se comunican internamente usando el puerto 5432 de PostgreSQL, pero desde tu máquina accederás al puerto 5435.
-
-4. **Verificar que la aplicación está funcionando**:
-   ```bash
-   curl http://localhost:8000/health
-   ```
-
-5. **Poblar la base de datos con datos de ejemplo (opcional)**:
-   
-   **En Linux/Mac o Git Bash:**
-   ```bash
-   docker-compose exec -T db psql -U postgres -d biblioteca_db < app/data/seed.sql
-   ```
-   
-   **En Windows PowerShell:**
-   ```powershell
-   Get-Content app/data/seed.sql | docker-compose exec -T db psql -U postgres -d biblioteca_db
-   ```
-   
-   Esto insertará 25 autores y más de 100 libros de ejemplo para que puedas probar la API inmediatamente.
-
-### Opción 2: Instalación Local (Sin Docker)
-
-1. **Clonar el repositorio**:
-   ```bash
-   git clone <url-del-repositorio>
-   cd biblioteca-rest-api
-   ```
-
-2. **Crear un entorno virtual**:
-   ```bash
-   python -m venv venv
-   
-   # En Windows
-   venv\Scripts\activate
-   
-   # En Linux/Mac
-   source venv/bin/activate
-   ```
-
-3. **Instalar dependencias**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Configurar PostgreSQL**:
-   - Instala PostgreSQL en tu sistema
-   - Crea una base de datos llamada `biblioteca_db`
-   - Crea un archivo `.env` con la siguiente configuración:
-     ```
-     DATABASE_URL=postgresql://usuario:password@localhost:5432/biblioteca_db
-     ```
-
-5. **Inicializar la base de datos**:
-   ```bash
-   python -c "from app.database import init_db; init_db()"
-   ```
-
-6. **Poblar la base de datos con datos de ejemplo (opcional)**:
-   
-   **En Linux/Mac o Git Bash:**
-   ```bash
-   psql -U postgres -d biblioteca_db < app/data/seed.sql
-   ```
-   
-   **En Windows PowerShell:**
-   ```powershell
-   Get-Content app/data/seed.sql | psql -U postgres -d biblioteca_db
-   ```
-   
-   Esto insertará 25 autores y más de 100 libros de ejemplo para que puedas probar la API inmediatamente.
-
-7. **Ejecutar la aplicación**:
-   ```bash
-   uvicorn app.main:app --reload
-   ```
-
-## Ejecutar Tests
-
-Para ejecutar los tests, asegúrate de tener las dependencias instaladas y ejecuta:
+### Opción 1 — Docker (recomendado)
 
 ```bash
-# Ejecutar todos los tests
-pytest
+git clone https://github.com/jbeleno/biblioteca-rest-api.git
+cd biblioteca-rest-api
 
-# Ejecutar tests con cobertura
-pytest --cov=app --cov-report=html
+cp .env.example .env
+# Editar .env (DB_PASSWORD es obligatorio)
 
-# Ejecutar tests con output detallado
-pytest -v
-
-# Ejecutar un archivo de tests específico
-pytest app/tests/test_endpoints.py
+docker-compose up --build
 ```
 
-Los tests incluyen:
-- **Tests unitarios**: Para operaciones CRUD y validaciones
-- **Tests de integración**: Para endpoints de la API
-- **Tests de validación**: Para schemas de Pydantic
+Esto levanta:
+- **PostgreSQL** en `localhost:5435` (5432 dentro de la red Docker)
+- **API FastAPI** en `localhost:8000` con hot reload
 
-## Endpoints Disponibles
+### Verificar
 
-### Health Check
+```bash
+curl http://localhost:8000/health
+# {"status": "healthy", "message": "API is running"}
+```
 
-- **GET** `/health`
-  - Verifica que la API está funcionando
-  - **Respuesta**: `{"status": "healthy", "message": "API is running"}`
+### Cargar datos de ejemplo (opcional)
+
+```bash
+# Linux / macOS / Git Bash
+docker-compose exec -T db psql -U postgres -d biblioteca_db < app/data/seed.sql
+
+# Windows PowerShell
+Get-Content app/data/seed.sql | docker-compose exec -T db psql -U postgres -d biblioteca_db
+```
+
+Inserta 25 autores y 100+ libros.
+
+### Opción 2 — Local sin Docker
+
+```bash
+python -m venv venv
+source venv/bin/activate          # macOS/Linux
+# venv\Scripts\activate            # Windows
+
+pip install -r requirements.txt
+
+# Crear DB local y configurar .env con DATABASE_URL
+python -c "from app.database import init_db; init_db()"
+
+uvicorn app.main:app --reload
+```
+
+---
+
+## Endpoints
+
+API documentada en `/docs` (Swagger UI) y `/redoc`.
+
+### Health
+
+| Método | Path | Descripción |
+|---|---|---|
+| GET | `/health` | Health check |
 
 ### Libros
 
-#### Crear un libro
-- **POST** `/libros`
-  - Crea un nuevo libro en la biblioteca
-  - **Body**:
-    ```json
-    {
-      "titulo": "Cien años de soledad",
-      "isbn": "9788437604947",
-      "ano_publicacion": 1967,
-      "autor_id": 1
-    }
-    ```
-  - **Respuestas**:
-    - `201 Created`: Libro creado exitosamente
-    - `400 Bad Request`: Datos inválidos o autor no existe
-    - `409 Conflict`: ISBN duplicado
+| Método | Path | Descripción |
+|---|---|---|
+| POST | `/libros` | Crear libro |
+| GET | `/libros` | Listar (filtros + paginación) |
+| GET | `/libros/{id}` | Obtener por ID |
+| PUT | `/libros/{id}` | Actualizar |
+| DELETE | `/libros/{id}` | Eliminar (`204 No Content`) |
+| GET | `/libros/buscar` | Buscar por título o autor (parcial, case-insensitive) |
 
-#### Listar libros
-- **GET** `/libros`
-  - Lista todos los libros con filtros opcionales y paginación
-  - **Query Parameters**:
-    - `autor_id` (opcional): Filtrar por ID de autor
-    - `ano` (opcional): Filtrar por año de publicación
-    - `skip` (opcional, default: 0): Número de registros a saltar
-    - `limit` (opcional, default: 10, máximo: 100): Número máximo de registros
-  - **Ejemplo**: `GET /libros?ano=2000&skip=0&limit=10`
-  - **Respuesta**:
-    ```json
-    {
-      "items": [...],
-      "total": 50,
-      "skip": 0,
-      "limit": 10
-    }
-    ```
+### Ejemplo: crear un libro
 
-#### Obtener un libro específico
-- **GET** `/libros/{libro_id}`
-  - Obtiene la información de un libro por su ID
-  - **Respuestas**:
-    - `200 OK`: Libro encontrado
-    - `404 Not Found`: Libro no encontrado
+```bash
+curl -X POST http://localhost:8000/libros \
+  -H "Content-Type: application/json" \
+  -d '{
+    "titulo": "Cien años de soledad",
+    "isbn": "9788437604947",
+    "ano_publicacion": 1967,
+    "autor_id": 1
+  }'
+```
 
-#### Actualizar un libro
-- **PUT** `/libros/{libro_id}`
-  - Actualiza la información de un libro existente
-  - **Body** (todos los campos son opcionales):
-    ```json
-    {
-      "titulo": "Nuevo título",
-      "isbn": "9788437604948",
-      "ano_publicacion": 1968,
-      "autor_id": 2
-    }
-    ```
-  - **Respuestas**:
-    - `200 OK`: Libro actualizado exitosamente
-    - `400 Bad Request`: Datos inválidos
-    - `404 Not Found`: Libro no encontrado
-    - `409 Conflict`: ISBN duplicado
+**Códigos de respuesta**:
+- `201 Created` — éxito
+- `400 Bad Request` — datos inválidos o autor inexistente
+- `409 Conflict` — ISBN duplicado
 
-#### Eliminar un libro
-- **DELETE** `/libros/{libro_id}`
-  - Elimina un libro de la biblioteca
-  - **Respuestas**:
-    - `204 No Content`: Libro eliminado exitosamente
-    - `404 Not Found`: Libro no encontrado
+### Ejemplo: listar con filtros
 
-#### Buscar libros
-- **GET** `/libros/buscar`
-  - Busca libros por título o nombre de autor (búsqueda parcial, case-insensitive)
-  - **Query Parameters**:
-    - `titulo` (opcional): Término de búsqueda en el título
-    - `autor` (opcional): Término de búsqueda en el nombre del autor
-    - `skip` (opcional, default: 0): Número de registros a saltar
-    - `limit` (opcional, default: 10, máximo: 100): Número máximo de registros
-  - **Ejemplo**: `GET /libros/buscar?titulo=soledad&autor=García`
-  - **Nota**: Al menos uno de los parámetros (`titulo` o `autor`) debe ser proporcionado
-  - **Respuesta**:
-    ```json
-    {
-      "items": [...],
-      "total": 5,
-      "skip": 0,
-      "limit": 10
-    }
-    ```
+```bash
+GET /libros?ano=2000&skip=0&limit=10
+```
 
-## Documentación Interactiva
+**Respuesta**:
 
-Una vez que la aplicación esté ejecutándose, puedes acceder a la documentación interactiva:
+```json
+{
+  "items": [...],
+  "total": 50,
+  "skip": 0,
+  "limit": 10
+}
+```
 
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
+> `limit` máximo: 100 (para evitar consultas pesadas accidentales).
 
-## Acceso a los Servicios
+### Ejemplo: búsqueda
 
-Cuando la aplicación esté corriendo, podrás acceder a:
+```bash
+GET /libros/buscar?titulo=soledad&autor=García
+```
 
-- **API REST**: http://localhost:8000
-- **Documentación Swagger**: http://localhost:8000/docs
-- **PostgreSQL** (si usas Docker): `localhost:5435`
-- **PostgreSQL** (si instalaste localmente): `localhost:5432`
+Al menos uno de `titulo` o `autor` es requerido.
 
-## Modelo de Datos
+---
 
-### Tabla: `autores`
-- `id` (Integer, Primary Key): ID único del autor
-- `nombre` (String, 200 caracteres): Nombre del autor
+## Modelo de datos
 
-### Tabla: `libros`
-- `id` (Integer, Primary Key): ID único del libro
-- `titulo` (String, 300 caracteres): Título del libro
-- `isbn` (String, 17 caracteres, Unique): ISBN del libro (10 o 13 dígitos)
-- `ano_publicacion` (Integer): Año de publicación (debe ser > 1000 y <= año actual)
-- `autor_id` (Integer, Foreign Key): ID del autor (relación con tabla `autores`)
+### `autores`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | Integer | PK |
+| `nombre` | String(200) | not null |
+
+### `libros`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | Integer | PK |
+| `titulo` | String(300) | not null |
+| `isbn` | String(17) | unique, not null |
+| `ano_publicacion` | Integer | constraint: > 1000 y ≤ año actual |
+| `autor_id` | Integer | FK → `autores.id`, **ON DELETE CASCADE** |
 
 ### Relaciones
-- Un autor puede tener muchos libros (relación uno a muchos)
-- Un libro pertenece a un solo autor (relación muchos a uno)
-- Al eliminar un autor, se eliminan automáticamente sus libros (CASCADE)
 
-## Validaciones Implementadas
+- **One-to-many**: un autor tiene muchos libros.
+- **Many-to-one**: un libro pertenece a un autor.
+- Eliminar un autor borra sus libros (CASCADE).
 
-### ISBN
-- Debe tener exactamente 10 o 13 dígitos
-- Puede contener guiones, pero se limpian automáticamente
-- Debe ser único en la base de datos
+## Validaciones (Pydantic)
 
-### Año de Publicación
-- Debe ser mayor a 1000
-- No puede ser mayor al año actual
+| Campo | Regla |
+|---|---|
+| `isbn` | 10 o 13 dígitos exactos · guiones limpiados automáticamente · único en BD |
+| `ano_publicacion` | `> 1000` y `≤ año_actual` |
+| `titulo` | 1-300 caracteres |
+| `nombre` (autor) | 1-200 caracteres |
 
-### Título y Nombre de Autor
-- Título: Entre 1 y 300 caracteres
-- Nombre de autor: Entre 1 y 200 caracteres
+---
 
-## Arquitectura del Proyecto
+## Tests
+
+```bash
+# Todas las pruebas
+pytest
+
+# Con verbosidad
+pytest -v
+
+# Con cobertura
+pytest --cov=app --cov-report=html
+# Reporte en htmlcov/index.html
+
+# Un archivo específico
+pytest app/tests/test_endpoints.py
+```
+
+**Estructura de tests:**
+
+```
+app/tests/
+├── conftest.py          # Fixtures: client, sample data, db setup
+├── test_crud.py         # Capa de acceso a datos
+├── test_schemas.py      # Validación Pydantic (ISBN, año, longitudes)
+└── test_endpoints.py    # Endpoints HTTP (status codes, body, headers)
+```
+
+> Separar por capa permite identificar el origen del fallo en segundos: `test_schemas` falla → problema de validación; `test_crud` falla → problema de query/ORM; `test_endpoints` falla → problema de routing/serialización.
+
+---
+
+## Estructura del proyecto
 
 ```
 biblioteca-rest-api/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py           # Aplicación principal FastAPI
-│   ├── database.py       # Configuración de base de datos
-│   ├── models.py         # Modelos SQLAlchemy
-│   ├── schemas.py        # Schemas Pydantic para validación
-│   ├── crud.py           # Operaciones CRUD
-│   └── tests/            # Tests con Pytest
-│       ├── __init__.py
+│   ├── main.py            # FastAPI app, routes, healthcheck
+│   ├── database.py        # Engine, sessionmaker, get_db, init_db
+│   ├── models.py          # SQLAlchemy ORM (Autor, Libro)
+│   ├── schemas.py         # Pydantic schemas + validators
+│   ├── crud.py            # Operaciones de datos
+│   ├── data/
+│   │   └── seed.sql       # 25 autores + 100+ libros
+│   └── tests/
 │       ├── conftest.py
 │       ├── test_crud.py
 │       ├── test_schemas.py
 │       └── test_endpoints.py
-├── requirements.txt      # Dependencias Python
-├── Dockerfile           # Imagen Docker para la API
-├── docker-compose.yml   # Configuración Docker Compose
-├── .env.example         # Ejemplo de variables de entorno
-└── README.md           # Este archivo
+├── Dockerfile             # Python 3.11-slim + libpq + gcc
+├── docker-compose.yml     # Postgres + API con healthcheck
+├── .env.example
+├── requirements.txt
+└── README.md
 ```
 
-## Tests
+---
 
-Ejecutar tests:
-```bash
-pytest
-pytest --cov=app --cov-report=html
-```
+## Preguntas técnicas (decisiones de diseño)
 
-Los tests cubren operaciones CRUD, validaciones, manejo de errores, filtros y paginación.
+> Esta sección es una autoexplicación de cómo escalaría/aseguraría/extendería el proyecto. Útil como contexto para revisión técnica.
 
-## Preguntas Técnicas Adicionales
+### ¿Cómo manejarías autenticación y autorización?
 
-### ¿Cómo manejarías la autenticación y autorización en la API?
+**JWT con OAuth2** (estándar en FastAPI):
 
-Para un proyecto real implementaría **JWT con OAuth2**, que es el estándar en FastAPI. La idea básica sería:
+- Endpoint `/token` que recibe credenciales y devuelve un JWT con expiración corta (15-30 min).
+- Contraseñas hasheadas con **bcrypt** (nunca en plano).
+- Roles (`admin`, `editor`, `reader`) embebidos en el JWT como claims.
+- Endpoints protegidos con `Depends(verify_token)` de FastAPI.
+- **Refresh tokens** con expiración más larga para no obligar re-login frecuente.
 
-- **Un endpoint `/token`** donde el usuario envía sus credenciales y recibe un token JWT válido por 15-30 minutos
-- **Las contraseñas las guardaría hasheadas con bcrypt** (nunca en texto plano)
-- **Para autorización usaría roles** tipo `admin`/`editor`/`reader` dentro del token JWT
-- **Los endpoints protegidos usarían `Depends()` de FastAPI** para verificar el token antes de ejecutar
-- **También agregaría refresh tokens** para que no tengan que loguearse todo el tiempo
-
-### ¿Qué estrategias utilizarías para escalar la aplicación?
-
-Depende del nivel de tráfico, pero iría por etapas:
+### ¿Cómo escalarías la aplicación?
 
 **Corto plazo:**
-- **Redis para cachear consultas frecuentes** (listados de libros, búsquedas comunes)
-- **Connection pooling de SQLAlchemy** (que ya está configurado)
-- **Índices en la BD** en los campos que más se consultan
+- **Redis** para cachear consultas frecuentes (listados, búsquedas comunes).
+- **Connection pooling** ya está activo (`pool_pre_ping=True`).
+- **Índices** en columnas de filtro/búsqueda (`autor_id`, `ano_publicacion`, `isbn`).
 
-**Si crece más:**
-- **Load balancer (Nginx)** distribuyendo entre varias instancias de la API
-- **Read replicas de PostgreSQL** para separar lecturas y escrituras
-- **Horizontal scaling con Docker/Kubernetes**
+**Si crece:**
+- **Nginx** como load balancer frente a múltiples réplicas de la API.
+- **Read replicas** de PostgreSQL para separar lecturas/escrituras.
+- **Horizontal scaling** con Docker Swarm / Kubernetes.
 
 **Adicionales:**
-- **Rate limiting** para evitar abuso
-- **Async/await en operaciones pesadas** (aunque FastAPI ya lo soporta bien)
+- **Rate limiting** (slowapi o nivel proxy).
+- **Async/await** para operaciones I/O intensivas (FastAPI ya soporta nativo).
 
-### ¿Cómo implementarías la paginación en los endpoints que devuelven listas de libros?
+### ¿Cómo implementarías paginación?
 
-Ya está implementada en este proyecto con el patrón **limit-offset**. Básicamente uso query parameters `skip` y `limit`, con defaults de `skip=0` y `limit=10`.
+Está implementada con el patrón **limit-offset**:
 
-El cálculo es simple: `offset = skip`, y con SQLAlchemy aplico `.limit()` y `.offset()` al query.
+- Query params `skip` (default 0) y `limit` (default 10, max 100).
+- Aplicado con `.offset(skip).limit(limit)` en SQLAlchemy.
+- Respuesta incluye metadata: `items`, `total`, `skip`, `limit`.
+- `limit` capeado a 100 para evitar abuso.
 
-En la respuesta incluyo metadata útil como `total` de items, `skip`, `limit`, etc. También puse un límite máximo de 100 items por página para que nadie intente traer miles de registros de una sola vez.
+Para datasets muy grandes consideraría **cursor-based pagination** (más eficiente que offset, evita re-escanear las filas anteriores), pero para esta escala limit-offset es suficiente y más simple.
 
-Para bases de datos muy grandes consideraría **cursor-based pagination** (usando el último ID visto), que es más eficiente, pero para este caso limit-offset funciona bien.
+### ¿Cómo asegurarías la aplicación?
 
-### ¿Cómo asegurarías la seguridad de la aplicación?
+**Capa de aplicación:**
+- **SQL injection**: cubierta — sólo SQLAlchemy ORM, sin queries concatenadas.
+- **Validación de input**: Pydantic en todos los endpoints.
+- **CORS** restrictivo en producción (no `*`).
+- **HTTPS obligatorio** en producción.
 
-Varios puntos clave:
-
-**Lo básico:**
-- **SQL injection ya está cubierto** porque uso solo SQLAlchemy ORM, nada de queries concatenadas
-- **Validaciones con Pydantic** en todos los endpoints
-- **CORS configurado correctamente** (no poner `*` en producción)
-- **HTTPS obligatorio** en producción
-
-**Adicionales importantes:**
-- **Rate limiting** para prevenir ataques de fuerza bruta
-- **Headers de seguridad** (X-Frame-Options, Content-Security-Policy, etc.)
-- **Secrets en variables de entorno**, nunca hardcodeados
-- **Mantener dependencias actualizadas** (revisar vulnerabilidades con Safety)
+**Operacional:**
+- **Rate limiting** para frenar fuerza bruta.
+- **Headers de seguridad**: `X-Frame-Options`, `Content-Security-Policy`, `Strict-Transport-Security`.
+- **Secrets en env vars**, nunca commiteados (este repo ya lo cumple).
+- **Dependency scanning** con `pip-audit` o Dependabot.
 
 **A nivel de BD:**
-- **Constraints UNIQUE** donde corresponda
-- **Validaciones también a nivel de base de datos** como backup
+- **Constraints UNIQUE** y NOT NULL donde aplica.
+- **CASCADE** explícito en FKs cuando es comportamiento deseado.
 
-La idea es tener **varias capas de seguridad**, no depender de una sola cosa.
+La idea es **defensa en profundidad**: varias capas, no depender de una sola.
 
+---
 
+## Mejoras pendientes (deuda técnica reconocida)
+
+- **Migrar `@app.on_event("startup")`** al patrón `lifespan` (deprecado en FastAPI ≥0.110).
+- **Migraciones formales con Alembic** en lugar de `Base.metadata.create_all()` para cambios incrementales en producción.
+- **Async DB** con `asyncpg` y SQLAlchemy 2.0 async sessions.
+- **Auth real** con JWT (ver sección anterior).
+- **Rate limiting** (`slowapi`) en endpoints públicos.
+- **CI con GitHub Actions** que corra `pytest` en cada PR.
+- **Cursor-based pagination** opcional para datasets grandes.
+
+---
+
+## Licencia
+
+Proyecto académico/portafolio. Disponible para fines educativos.

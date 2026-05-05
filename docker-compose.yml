@@ -1,22 +1,19 @@
 version: '3.8'
 
-# NOTA: En producción, usar variables de entorno desde .env
-# No hardcodear contraseñas en producción
-
 services:
   db:
     image: postgres:15-alpine
     container_name: biblioteca_db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: biblioteca_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (see .env.example)}
+      POSTGRES_DB: ${DB_NAME:-biblioteca_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5435:5432"
+      - "${DB_PORT_HOST:-5435}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,12 +27,12 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/biblioteca_db
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:?DB_PASSWORD is required}@db:5432/${DB_NAME:-biblioteca_db}
       APP_NAME: Biblioteca API
       APP_VERSION: 1.0.0
-      DEBUG: False
+      DEBUG: ${DEBUG:-False}
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     volumes:
       - ./app:/app/app
     networks:
@@ -48,4 +45,3 @@ volumes:
 networks:
   biblioteca_network:
     driver: bridge
-
