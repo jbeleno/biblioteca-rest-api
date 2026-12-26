@@ -94,3 +94,5 @@ class LibroResponse(BaseModel):
     autor: AutorResponse
     created_at: datetime
     obra_id: int = Field(examples=[1])
+    ejemplares: int = Field(description="Los que tiene la biblioteca", examples=[3])
+    disponibles: int = Field(description="Los que se pueden llevar ahora", examples=[1])

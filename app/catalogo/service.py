@@ -1,15 +1,21 @@
 """Catalogue use cases."""
-from sqlalchemy import Select, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import Session, joinedload, with_expression
 
 from app.catalogo.schemas import AutorCreate, LibroCreate, LibroUpdate
 from app.catalogo.search import matching
 from app.catalogo.works import change_work, forget_empty_work, lock_work, moved_meanwhile, work_id
 from app.common import contains
 from app.errors import DomainError, InvalidRequest, NotFound, conflicts
-from app.models import Autor, Libro, Obra
+from app.models import Autor, Ejemplar, Libro, Obra
+from app.models.availability import AVAILABLE
 
-LIBRO_DETAILS = (joinedload(Libro.obra).joinedload(Obra.autor),)
+_copies = select(func.count()).where(Ejemplar.libro_id == Libro.id).correlate(Libro)
+LIBRO_DETAILS = (
+    joinedload(Libro.obra).joinedload(Obra.autor),
+    with_expression(Libro.ejemplares, _copies.where(Ejemplar.baja_en.is_(None)).scalar_subquery()),
+    with_expression(Libro.disponibles, _copies.where(AVAILABLE).scalar_subquery()),
+)
 
 
 def filter_libros(
@@ -75,8 +81,11 @@ def update_libro(db: Session, libro_id: int, data: LibroUpdate) -> Libro:
 
 def delete_libro(db: Session, libro_id: int) -> None:
     libro = lock_libro(db, libro_id)
-    db.delete(libro)
-    db.flush()
+    in_use = DomainError(
+        "libro_con_ejemplares", f"Libro con ID {libro_id} tiene ejemplares y no se puede eliminar"
+    )
+    with conflicts(db, ejemplares_libro_id_fkey=in_use):
+        db.delete(libro)
     forget_empty_work(db, libro.obra_id)
 
 

@@ -1,4 +1,4 @@
-"""Catalogue: an author's work and its editions (``Libro``, one per ISBN)."""
+"""Catalogue: an author's work, its editions (``Libro``, one per ISBN) and their copies."""
 from datetime import datetime
 
 from sqlalchemy import (
@@ -11,7 +11,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, MappedColumn, mapped_column, relationship
+from sqlalchemy.orm import Mapped, MappedColumn, mapped_column, query_expression, relationship
 
 from app.database import Base
 
@@ -66,6 +66,10 @@ class Libro(Base):
 
     obra: Mapped[Obra] = relationship()
 
+    # Filled in by the queries that ask for them
+    ejemplares: Mapped[int] = query_expression()
+    disponibles: Mapped[int] = query_expression()
+
     @property
     def titulo(self) -> str:
         return self.obra.titulo
@@ -77,3 +81,15 @@ class Libro(Base):
     @property
     def autor_id(self) -> int:
         return self.obra.autor_id
+
+
+class Ejemplar(Base):
+    __tablename__ = "ejemplares"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    libro_id: Mapped[int] = mapped_column(ForeignKey("libros.id", ondelete="RESTRICT"), index=True)
+    codigo: Mapped[str] = mapped_column(String(40), unique=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    baja_en: Mapped[datetime | None]
+
+    libro: Mapped[Libro] = relationship()

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import Settings, settings
 from app.database import SessionLocal, connect
 from app.main import app
 from app.models import Autor, Base, Rol, Socio
@@ -27,6 +27,8 @@ def server() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def schema(server: str) -> Iterator[None]:
+    for name, field in Settings.model_fields.items():
+        setattr(settings, name, field.default)  # whatever the .env of this machine says
     with temporary_database(server, "biblioteca_test") as url:
         settings.database_url = url
         command.upgrade(Config("alembic.ini"), "head")

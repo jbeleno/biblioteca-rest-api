@@ -4,13 +4,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.errors import DomainError, InvalidRequest, NotFound, conflicts
-from app.models import Autor, Libro, Obra
+from app.models import Autor, Libro, Obra, Reserva
+from app.models.circulacion import LIVE
 
 
 def lock_work(db: Session, obra_id: int) -> Obra:
-    """Whatever changes a work waits here for its turn.
+    """Whatever changes a work, or who has or awaits a copy of it, waits here for its turn.
 
-    Always before touching its books: taking them in another order deadlocks.
+    Always before touching its books and copies: taking them in another order deadlocks.
     """
     obra = db.get(Obra, obra_id, with_for_update=True, populate_existing=True)
     if obra is None:
@@ -46,6 +47,8 @@ def change_work(db: Session, libro: Libro, autor_id: int, titulo: str) -> None:
             work.titulo, work.autor_id = titulo, autor_id
         return
     destination = work_id(db, autor_id, titulo)
+    if db.scalar(select(exists().where(Reserva.obra_id.in_([work.id, destination]), LIVE))):
+        raise DomainError("obra_con_reservas", "Hay reservas pendientes de la obra que cambiaría")
     libro.obra_id = destination
     db.flush()
     forget_empty_work(db, work.id)
@@ -53,7 +56,8 @@ def change_work(db: Session, libro: Libro, autor_id: int, titulo: str) -> None:
 
 def forget_empty_work(db: Session, obra_id: int) -> None:
     has_editions = exists().where(Libro.obra_id == Obra.id)
-    db.execute(delete(Obra).where(Obra.id == obra_id, ~has_editions))
+    has_history = exists().where(Reserva.obra_id == Obra.id)
+    db.execute(delete(Obra).where(Obra.id == obra_id, ~has_editions, ~has_history))
 
 
 def _require_author(db: Session, autor_id: int) -> None:

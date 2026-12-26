@@ -2,7 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.tests.library import Library, code
+from app.tests.library import ANA, Library, code
 
 NEW = {"titulo": "Cien años", "isbn": "978-84-376-0494-7", "ano_publicacion": 1967, "autor_id": 1}
 
@@ -17,6 +17,7 @@ def test_create_read_and_delete(library: Library) -> None:
     assert libro == library.call("GET", f"/libros/{libro['id']}")
     assert libro["isbn"] == "9788437604947"
     assert libro["autor"]["nombre"] == "Gabriel García Márquez"
+    assert (libro["ejemplares"], libro["disponibles"]) == (0, 0)
     assert libro["created_at"].endswith("Z")
 
     library.call("DELETE", f"/libros/{libro['id']}", status=204)
@@ -69,11 +70,29 @@ def test_editions_of_a_work_share_it_until_one_is_retitled(library: Library) -> 
     assert library.sql("SELECT count(*) FROM obras").scalar() == 1
 
 
+def test_editions_do_not_enter_or_leave_a_work_with_people_waiting(library: Library) -> None:
+    libro, _ = library.book("Rayuela"), library.book("Rayuela")
+    other = library.book("Otra")
+    library.reserve(libro["obra_id"], ANA)
+
+    for libro_id, titulo in ((libro["id"], "Nueva"), (other["id"], "Rayuela")):
+        problem = library.call("PUT", f"/libros/{libro_id}", {"titulo": titulo}, status=409)
+        assert code(problem) == "obra_con_reservas"
+
+
+def test_a_book_with_copies_is_not_deleted(library: Library) -> None:
+    libro = library.book(copies=1)
+
+    problem = library.call("DELETE", f"/libros/{libro['id']}", status=409)
+
+    assert code(problem) == "libro_con_ejemplares"
+
+
 def test_filters_and_pages(library: Library) -> None:
     other = library.call("POST", "/autores", {"nombre": "Julio Cortázar"}, status=201)
     for year in range(2000, 2015):
-        library.book(f"Libro {year}", ano_publicacion=year)
-    library.book("Rayuela", autor_id=other["id"])
+        library.book(f"Libro {year}", copies=0, ano_publicacion=year)
+    library.book("Rayuela", copies=0, autor_id=other["id"])
 
     assert titles(library, "/libros?ano=2003") == ["Libro 2003"]
     assert titles(library, f"/libros?autor_id={other['id']}") == ["Rayuela"]
@@ -83,7 +102,7 @@ def test_filters_and_pages(library: Library) -> None:
 
 def test_pages_do_not_repeat_books_while_somebody_edits(library: Library) -> None:
     for n in range(12):
-        library.book(f"Libro {n}")
+        library.book(f"Libro {n}", copies=0)
     library.sql("ANALYZE")  # with statistics, the planner reads the table as it is on disk
     seen = []
     for skip in range(0, 12, 3):
@@ -111,8 +130,8 @@ def test_pages_do_not_repeat_books_while_somebody_edits(library: Library) -> Non
 def test_search_ignores_accents_and_takes_wildcards_literally(
     library: Library, query: str, found: list[str]
 ) -> None:
-    library.book("CANCIÓN de otoño")
-    library.book("100% lana")
+    library.book("CANCIÓN de otoño", copies=0)
+    library.book("100% lana", copies=0)
 
     assert titles(library, f"/libros/buscar?{query}") == found
 
@@ -145,7 +164,7 @@ def test_impossible_values_are_the_clients_fault(client: TestClient, path: str) 
 
 
 def test_a_row_loaded_by_hand_does_not_break_the_listing(library: Library) -> None:
-    library.book("Preventa")
+    library.book("Preventa", copies=0)
     library.sql("UPDATE libros SET ano_publicacion = 2999, isbn = 'raro'")
 
     assert library.call("GET", "/libros")["items"][0]["ano_publicacion"] == 2999

@@ -125,14 +125,19 @@ def test_members_are_searched_by_name_and_email(library: Library) -> None:
 
 STAFF_ONLY = [
     ("POST", "/autores"), ("POST", "/libros"), ("PUT", "/libros/1"), ("DELETE", "/libros/1"),
-    ("GET", "/socios"), ("POST", "/socios"),
+    ("POST", "/libros/1/ejemplares"), ("DELETE", "/ejemplares/1"), ("GET", "/socios"),
+    ("POST", "/socios"), ("POST", "/prestamos"), ("POST", "/prestamos/1/devolucion"),
+    ("POST", "/multas/1/pago"),
 ]
 MEMBERS = [
     ("GET", "/socios/yo"), ("PUT", "/socios/yo/clave"), ("DELETE", "/token"),
+    ("GET", "/prestamos"), ("GET", "/multas"),
+    ("POST", "/prestamos/1/renovacion"), ("GET", "/reservas"), ("POST", "/reservas"),
+    ("DELETE", "/reservas/1"),
 ]
 PUBLIC = [
     ("GET", "/health"), ("GET", "/libros"), ("GET", "/libros/buscar"), ("GET", "/libros/1"),
-    ("GET", "/autores"), ("POST", "/token"),
+    ("GET", "/libros/1/ejemplares"), ("GET", "/autores"), ("POST", "/token"),
 ]
 
 

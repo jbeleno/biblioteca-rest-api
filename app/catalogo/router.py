@@ -81,7 +81,7 @@ def update_libro(db: Db, libro_id: PathId, libro: LibroUpdate) -> object:
 
 @router.delete(
     "/libros/{libro_id}", status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=staff, responses=problems(401, 403, 404), tags=["Libros"],
+    dependencies=staff, responses=problems(401, 403, 404, 409), tags=["Libros"],
 )
 def delete_libro(db: Db, libro_id: PathId) -> None:
     service.delete_libro(db, libro_id)

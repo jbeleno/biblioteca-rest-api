@@ -1,4 +1,4 @@
--- Datos de ejemplo: 25 autores y 96 libros.
+-- Datos de ejemplo: 25 autores, 96 libros y dos ejemplares de cada uno.
 -- Cargar una sola vez, después de `alembic upgrade head`.
 -- Los ISBN son inventados: tienen 13 dígitos, pero no siempre un dígito de control correcto.
 BEGIN;
@@ -195,5 +195,10 @@ JOIN autores_ejemplo USING (n)
 JOIN autores a USING (nombre)
 JOIN obras o ON o.autor_id = a.id AND o.titulo = e.titulo
 ORDER BY e.isbn;
+
+INSERT INTO ejemplares (libro_id, codigo)
+SELECT l.id, 'BIB-' || lpad(l.id::text, 6, '0') || '-' || copia
+FROM libros l JOIN libros_ejemplo e USING (isbn), generate_series(1, 2) copia
+ORDER BY l.id, copia;
 
 COMMIT;

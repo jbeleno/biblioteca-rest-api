@@ -27,8 +27,9 @@ def test_every_error_is_described_as_a_problem(operation: dict[str, dict[str, ob
 
 def test_the_example_of_each_body_is_accepted(library: Library) -> None:
     schemas = app.openapi()["components"]["schemas"]
-    for path in ("/autores", "/libros", "/socios"):
-        body = app.openapi()["paths"][path]["post"]["requestBody"]["content"]
+    for path in ("/autores", "/libros", "/libros/1/ejemplares", "/socios", "/prestamos"):
+        template = path.replace("/1/", "/{libro_id}/")
+        body = app.openapi()["paths"][template]["post"]["requestBody"]["content"]
         name = body["application/json"]["schema"]["$ref"].rsplit("/", 1)[1]
         fields = schemas[name]["properties"].items()
         example = {key: field["examples"][0] for key, field in fields if "examples" in field}
@@ -62,4 +63,6 @@ def test_the_sample_data_loads(db: Session, client: TestClient) -> None:
 
     assert client.get("/libros").json()["total"] == 96
     found = client.get("/libros/buscar?titulo=rebelion en la granja").json()["items"]
-    assert [libro["autor"]["nombre"] for libro in found] == ["George Orwell"]
+    assert [(libro["autor"]["nombre"], libro["disponibles"]) for libro in found] == [
+        ("George Orwell", 2)
+    ]

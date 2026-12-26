@@ -1,10 +1,11 @@
-"""Chores without an endpoint: ``python -m app.cli bibliotecario``."""
+"""Chores without an endpoint: ``python -m app.cli bibliotecario|caducar``."""
 import argparse
 import getpass
 import sys
 
 from pydantic import ValidationError
 
+from app.circulacion.queue import expire_all
 from app.database import SessionLocal
 from app.errors import DomainError
 from app.models import Rol
@@ -18,9 +19,13 @@ def main(arguments: list[str] | None = None) -> None:
     librarian = commands.add_parser("bibliotecario", help="crea una cuenta de bibliotecario")
     librarian.add_argument("nombre")
     librarian.add_argument("email")
+    commands.add_parser("caducar", help="pasa el turno de las reservas que nadie recogió")
     options = parser.parse_args(arguments)
 
     with SessionLocal.begin() as db:
+        if options.command == "caducar":
+            print(f"Obras con reservas caducadas: {expire_all(db)}")
+            return
         try:
             data = SocioCreate(
                 nombre=options.nombre,
