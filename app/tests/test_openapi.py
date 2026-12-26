@@ -27,7 +27,7 @@ def test_every_error_is_described_as_a_problem(operation: dict[str, dict[str, ob
 
 def test_the_example_of_each_body_is_accepted(library: Library) -> None:
     schemas = app.openapi()["components"]["schemas"]
-    for path in ("/autores", "/libros"):
+    for path in ("/autores", "/libros", "/socios"):
         body = app.openapi()["paths"][path]["post"]["requestBody"]["content"]
         name = body["application/json"]["schema"]["$ref"].rsplit("/", 1)[1]
         fields = schemas[name]["properties"].items()

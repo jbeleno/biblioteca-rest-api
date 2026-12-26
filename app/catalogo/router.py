@@ -1,7 +1,7 @@
-"""Catalogue routes."""
+"""Catalogue routes. Reading is public; changing it takes a librarian."""
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.catalogo import service
 from app.catalogo.schemas import (
@@ -15,8 +15,10 @@ from app.catalogo.service import LIBRO_DETAILS
 from app.common import Listing, OptionalId, Page, PathId, SearchText, paginate
 from app.database import Db
 from app.errors import problems
+from app.socios.auth import librarian
 
 router = APIRouter(responses=problems(422))
+staff = [Depends(librarian)]
 
 
 @router.get("/autores", response_model=Listing[AutorResponse], tags=["Autores"])
@@ -26,7 +28,7 @@ def list_autores(db: Db, page: Page, nombre: SearchText = None) -> dict[str, obj
 
 @router.post(
     "/autores", response_model=AutorResponse, status_code=status.HTTP_201_CREATED,
-    tags=["Autores"],
+    dependencies=staff, responses=problems(401, 403), tags=["Autores"],
 )
 def create_autor(db: Db, autor: AutorCreate) -> object:
     return service.create_autor(db, autor)
@@ -63,7 +65,7 @@ def get_libro(db: Db, libro_id: PathId) -> object:
 
 @router.post(
     "/libros", response_model=LibroResponse, status_code=status.HTTP_201_CREATED,
-    responses=problems(400, 409), tags=["Libros"],
+    dependencies=staff, responses=problems(400, 401, 403, 409), tags=["Libros"],
 )
 def create_libro(db: Db, libro: LibroCreate) -> object:
     return service.create_libro(db, libro)
@@ -71,7 +73,7 @@ def create_libro(db: Db, libro: LibroCreate) -> object:
 
 @router.put(
     "/libros/{libro_id}", response_model=LibroResponse,
-    responses=problems(400, 404, 409), tags=["Libros"],
+    dependencies=staff, responses=problems(400, 401, 403, 404, 409), tags=["Libros"],
 )
 def update_libro(db: Db, libro_id: PathId, libro: LibroUpdate) -> object:
     return service.update_libro(db, libro_id, libro)
@@ -79,7 +81,7 @@ def update_libro(db: Db, libro_id: PathId, libro: LibroUpdate) -> object:
 
 @router.delete(
     "/libros/{libro_id}", status_code=status.HTTP_204_NO_CONTENT,
-    responses=problems(404), tags=["Libros"],
+    dependencies=staff, responses=problems(401, 403, 404), tags=["Libros"],
 )
 def delete_libro(db: Db, libro_id: PathId) -> None:
     service.delete_libro(db, libro_id)

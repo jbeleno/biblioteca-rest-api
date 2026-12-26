@@ -11,9 +11,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal, connect
 from app.main import app
-from app.models import Autor, Base
-from app.tests.library import Library
+from app.models import Autor, Base, Rol, Socio
+from app.socios.security import hash_password
+from app.tests.library import PASSWORD, Library
 from app.tests.server import server_url, temporary_database
+
+HASH = hash_password(PASSWORD)
 
 
 @pytest.fixture(scope="session")
@@ -41,14 +44,21 @@ def db(schema: None) -> Iterator[Session]:
         session.connection(execution_options={"isolation_level": "AUTOCOMMIT"})
         session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY"))
         session.add(Autor(nombre="Gabriel García Márquez"))
+        session.add(Socio(nombre="Bea", email="bea@example.com", rol=Rol.BIBLIOTECARIO,
+                          clave_hash=HASH))
+        session.add_all(
+            Socio(nombre=f"Socio {n}", email=f"socio{n}@example.com", clave_hash=HASH)
+            for n in range(2, 12)
+        )
         session.flush()
         yield session
 
 
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
-    with TestClient(app) as api:
-        yield api
+    """Nobody's client: it carries no session."""
+    with TestClient(app) as anonymous:
+        yield anonymous
 
 
 @pytest.fixture

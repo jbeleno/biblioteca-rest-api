@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
@@ -33,6 +33,14 @@ class NotFound(DomainError):
 
 class InvalidRequest(DomainError):
     status = HTTPStatus.BAD_REQUEST
+
+
+class Forbidden(DomainError):
+    status = HTTPStatus.FORBIDDEN
+
+
+class Unauthenticated(DomainError):
+    status = HTTPStatus.UNAUTHORIZED
 
 
 class FieldProblem(BaseModel):
@@ -79,6 +87,7 @@ def install_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, _domain_error)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(DataError, _unstorable_error)
     app.add_exception_handler(OperationalError, _database_error)
     app.add_exception_handler(Exception, _unexpected_error)
 
@@ -86,7 +95,8 @@ def install_handlers(app: FastAPI) -> None:
 def _problem(status: int, code: str, detail: str, **extra: Any) -> JSONResponse:
     title = HTTPStatus(status).phrase
     body = {"type": f"urn:biblioteca:{code}", "title": title, "status": status, "detail": detail}
-    return JSONResponse(body | extra, status, media_type="application/problem+json")
+    headers = {"WWW-Authenticate": "Bearer"} if status == HTTPStatus.UNAUTHORIZED else None
+    return JSONResponse(body | extra, status, headers, media_type="application/problem+json")
 
 
 async def _domain_error(_: Request, error: Exception) -> JSONResponse:
@@ -113,6 +123,10 @@ async def _validation_error(_: Request, error: Exception) -> JSONResponse:
     ]
     detail = "; ".join(f"{problem['campo']}: {problem['mensaje']}" for problem in found)
     return _problem(422, "datos_invalidos", detail, errores=found)
+
+
+async def _unstorable_error(_: Request, __: Exception) -> JSONResponse:
+    return _problem(422, "datos_invalidos", "La base de datos no admite alguno de los valores")
 
 
 async def _database_error(request: Request, error: Exception) -> JSONResponse:
