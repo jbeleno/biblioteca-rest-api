@@ -1,6 +1,6 @@
 [project]
 name = "biblioteca-rest-api"
-version = "2.0.0"
+version = "3.0.0"
 description = "API REST de biblioteca con FastAPI, SQLAlchemy y PostgreSQL"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -9,7 +9,7 @@ dependencies = [
     "fastapi>=0.168",
     "psycopg[binary]>=3.3",
     "pydantic>=2.14",
-    "python-dotenv>=1.2",
+    "pydantic-settings>=2.16",
     "sqlalchemy>=2.1",
     "uvicorn[standard]>=0.58",
 ]
@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.18",
+    "mypy>=1.20",
     "pytest>=9.2",
     "pytest-cov>=7.1",
     "ruff>=0.17",
@@ -28,18 +29,36 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["app/tests"]
-addopts = "-ra --strict-markers"
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/tests/*"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.mypy]
+strict = true
+files = ["app", "alembic/env.py"]
+plugins = ["pydantic.mypy"]
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["alembic/versions"]
+extend-exclude = ["alembic/versions/94c64939026d_initial_schema_autores_libros.py"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "B"]
-
-[tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RUF", "PT", "ARG", "LOG", "G", "S608"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # accents and symbols in Spanish texts
 
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/tests/*" = ["ARG001", "S608"]  # fixtures asked for by name
+"alembic/versions/*" = ["S608"]

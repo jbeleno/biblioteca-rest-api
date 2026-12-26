@@ -1,203 +1,56 @@
+"""What each field admits."""
 from datetime import datetime
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
-from app import schemas
+from app.catalogo.schemas import AutorCreate, LibroCreate, LibroUpdate
+
+BOOK: dict[str, Any] = {
+    "titulo": "Rayuela", "isbn": "9788437604947", "ano_publicacion": 1963, "autor_id": 1
+}
+NEXT_YEAR = datetime.now().year + 1
 
 
-def test_autor_create_valid():
-    autor = schemas.AutorCreate(nombre="Gabriel García Márquez")
-    assert autor.nombre == "Gabriel García Márquez"
+@pytest.mark.parametrize(
+    ("isbn", "stored"),
+    [
+        ("1234567890", "1234567890"),
+        ("978-84-376-0494-7", "9788437604947"),
+        ("978 84 376 0494 7", "9788437604947"),
+        ("0-8044-2957-x", "080442957X"),
+    ],
+)
+def test_isbn_is_stored_without_separators(isbn: str, stored: str) -> None:
+    assert LibroCreate(**{**BOOK, "isbn": isbn}).isbn == stored
 
 
-def test_autor_create_invalid_empty():
+@pytest.mark.parametrize(
+    "field",
+    [
+        *({"isbn": isbn} for isbn in ["", " - ", "123", "978843760494a", "978843760494²",
+                                      "٩٧٨٨٤٣٧٦٠٤٩٤٧", "978843760494X"]),
+        *({"ano_publicacion": year} for year in [500, 1000, NEXT_YEAR]),
+        *({"titulo": title} for title in ["", "   ", "a" * 301, "a\x00b"]),
+        {"autor_id": 0},
+        {"autor_id": 2**31},
+    ],
+)
+def test_wrong_values_are_rejected_when_creating_and_when_updating(field: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
-        schemas.AutorCreate(nombre="")
-
-
-def test_autor_create_invalid_too_long():
-    nombre_largo = "a" * 201
+        LibroCreate(**{**BOOK, **field})
     with pytest.raises(ValidationError):
-        schemas.AutorCreate(nombre=nombre_largo)
+        LibroUpdate(**field)
 
 
-def test_libro_create_valid():
-    libro = schemas.LibroCreate(
-        titulo="Cien años de soledad",
-        isbn="9788437604947",
-        ano_publicacion=1967,
-        autor_id=1
-    )
-    assert libro.titulo == "Cien años de soledad"
-    assert libro.isbn == "9788437604947"
-    assert libro.ano_publicacion == 1967
-
-
-def test_isbn_valid_10_digits():
-    libro = schemas.LibroCreate(
-        titulo="Test",
-        isbn="1234567890",
-        ano_publicacion=2000,
-        autor_id=1
-    )
-    assert libro.isbn == "1234567890"
-
-
-def test_isbn_valid_13_digits():
-    libro = schemas.LibroCreate(
-        titulo="Test",
-        isbn="9788437604947",
-        ano_publicacion=2000,
-        autor_id=1
-    )
-    assert libro.isbn == "9788437604947"
-
-
-def test_isbn_valid_with_dashes():
-    libro = schemas.LibroCreate(
-        titulo="Test",
-        isbn="978-84-376-0494-7",
-        ano_publicacion=2000,
-        autor_id=1
-    )
-    assert libro.isbn == "9788437604947"
-
-
-def test_isbn_invalid_length():
-    with pytest.raises(ValidationError, match="ISBN debe tener 10 o 13 dígitos"):
-        schemas.LibroCreate(
-            titulo="Test",
-            isbn="12345",
-            ano_publicacion=2000,
-            autor_id=1
-        )
-
-
-def test_isbn_invalid_characters():
-    with pytest.raises(ValidationError, match="ISBN debe contener solo dígitos"):
-        schemas.LibroCreate(
-            titulo="Test",
-            isbn="978843760494X",
-            ano_publicacion=2000,
-            autor_id=1
-        )
-
-
-def test_ano_publicacion_valid():
-    ano_actual = datetime.now().year
-    libro = schemas.LibroCreate(
-        titulo="Test",
-        isbn="1234567890",
-        ano_publicacion=ano_actual,
-        autor_id=1
-    )
-    assert libro.ano_publicacion == ano_actual
-
-
-def test_ano_publicacion_invalid_too_old():
-    with pytest.raises(ValidationError, match="Año de publicación debe ser mayor a 1000"):
-        schemas.LibroCreate(
-            titulo="Test",
-            isbn="1234567890",
-            ano_publicacion=500,
-            autor_id=1
-        )
-
-
-def test_ano_publicacion_invalid_future():
-    ano_futuro = datetime.now().year + 1
-    with pytest.raises(ValidationError, match="Año de publicación no puede ser mayor"):
-        schemas.LibroCreate(
-            titulo="Test",
-            isbn="1234567890",
-            ano_publicacion=ano_futuro,
-            autor_id=1
-        )
-
-
-def test_titulo_invalid_empty():
-    with pytest.raises(ValidationError):
-        schemas.LibroCreate(
-            titulo="",
-            isbn="1234567890",
-            ano_publicacion=2000,
-            autor_id=1
-        )
-
-
-def test_titulo_invalid_too_long():
-    titulo_largo = "a" * 301
-    with pytest.raises(ValidationError):
-        schemas.LibroCreate(
-            titulo=titulo_largo,
-            isbn="1234567890",
-            ano_publicacion=2000,
-            autor_id=1
-        )
-
-
-def test_libro_update_partial():
-    libro_update = schemas.LibroUpdate(titulo="Nuevo título")
-    assert libro_update.titulo == "Nuevo título"
-    assert libro_update.isbn is None
-
-
-def test_libro_update_all_fields():
-    libro_update = schemas.LibroUpdate(
-        titulo="Nuevo título",
-        isbn="9876543210",
-        ano_publicacion=2020,
-        autor_id=2
-    )
-    assert libro_update.titulo == "Nuevo título"
-    assert libro_update.isbn == "9876543210"
-    assert libro_update.ano_publicacion == 2020
-    assert libro_update.autor_id == 2
-
-
-def test_isbn_empty_string():
-    with pytest.raises(ValidationError):
-        schemas.LibroCreate(
-            titulo="Test",
-            isbn="",
-            ano_publicacion=2000,
-            autor_id=1
-        )
-
-
-def test_libro_update_empty():
+@pytest.mark.parametrize("fields", [{}, {"titulo": None, "isbn": None}])
+def test_an_update_needs_something_to_change(fields: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="Al menos un campo"):
-        schemas.LibroUpdate()
+        LibroUpdate(**fields)
 
 
-def test_libro_update_isbn_none():
-    libro_update = schemas.LibroUpdate(titulo="Nuevo título", isbn=None)
-    assert libro_update.isbn is None
-
-
-def test_libro_update_ano_none():
-    libro_update = schemas.LibroUpdate(titulo="Nuevo título", ano_publicacion=None)
-    assert libro_update.ano_publicacion is None
-
-
-def test_libro_update_isbn_invalid_characters():
-    with pytest.raises(ValidationError, match="ISBN debe contener solo dígitos"):
-        schemas.LibroUpdate(isbn="978843760494X")
-
-
-def test_libro_update_isbn_invalid_length():
-    with pytest.raises(ValidationError, match="ISBN debe tener 10 o 13 dígitos"):
-        schemas.LibroUpdate(isbn="12345")
-
-
-def test_libro_update_ano_too_old():
-    with pytest.raises(ValidationError, match="Año de publicación debe ser mayor a 1000"):
-        schemas.LibroUpdate(ano_publicacion=500)
-
-
-def test_libro_update_ano_future():
-    ano_futuro = datetime.now().year + 1
-    with pytest.raises(ValidationError, match="Año de publicación no puede ser mayor"):
-        schemas.LibroUpdate(ano_publicacion=ano_futuro)
-
+@pytest.mark.parametrize("nombre", ["", "  ", "a" * 201])
+def test_wrong_author_names_are_rejected(nombre: str) -> None:
+    with pytest.raises(ValidationError):
+        AutorCreate(nombre=nombre)

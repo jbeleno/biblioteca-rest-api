@@ -1,71 +1,56 @@
-"""Pytest configuration for the Biblioteca API.
-
-Forces a SQLite test database **before** ``app.main`` is imported, so the
-production engine is never instantiated against PostgreSQL during tests.
-"""
-import os
-
-# IMPORTANT: must run before any ``app.*`` import so ``app.database`` picks
-# up the SQLite URL when its module-level engine is created.
-os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+"""Every test runs on PostgreSQL, with the schema that the migrations leave."""
+from collections.abc import Iterator
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.database import Base, get_db
+from app.config import settings
+from app.database import SessionLocal, connect
 from app.main import app
-
-TEST_DATABASE_URL = "sqlite:///./test.db"
-
-test_engine = create_engine(
-    TEST_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
-TestingSessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=test_engine,
-    expire_on_commit=False,
-)
+from app.models import Autor, Base
+from app.tests.library import Library
+from app.tests.server import server_url, temporary_database
 
 
-@pytest.fixture(scope="function")
-def db():
-    Base.metadata.create_all(bind=test_engine)
-    session = TestingSessionLocal()
-    try:
+@pytest.fixture(scope="session")
+def server() -> Iterator[str]:
+    with server_url() as url:
+        yield url
+
+
+@pytest.fixture(scope="session")
+def schema(server: str) -> Iterator[None]:
+    with temporary_database(server, "biblioteca_test") as url:
+        settings.database_url = url
+        command.upgrade(Config("alembic.ini"), "head")
+        engine = connect(url)
+        SessionLocal.configure(bind=engine)
+        yield
+        engine.dispose()
+
+
+@pytest.fixture
+def db(schema: None) -> Iterator[Session]:
+    """A session that sees what the API has committed, on empty tables."""
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    with SessionLocal() as session:
+        session.connection(execution_options={"isolation_level": "AUTOCOMMIT"})
+        session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY"))
+        session.add(Autor(nombre="Gabriel García Márquez"))
+        session.flush()
         yield session
-    finally:
-        session.close()
-        Base.metadata.drop_all(bind=test_engine)
-
-
-@pytest.fixture(scope="function")
-def client(db):
-    def override_get_db():
-        try:
-            yield db
-        finally:
-            pass
-
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def sample_autor_data():
-    return {"nombre": "Gabriel García Márquez"}
+def client(db: Session) -> Iterator[TestClient]:
+    with TestClient(app) as api:
+        yield api
 
 
 @pytest.fixture
-def sample_libro_data():
-    return {
-        "titulo": "Cien años de soledad",
-        "isbn": "9788437604947",
-        "ano_publicacion": 1967,
-        "autor_id": 1,
-    }
+def library(db: Session, client: TestClient) -> Library:
+    return Library(db, client)

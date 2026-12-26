@@ -1,58 +1,36 @@
-"""SQLAlchemy 2.0 setup for the Biblioteca API.
+"""Engine, declarative base and the session each request works with."""
+from collections.abc import Iterator
+from datetime import datetime
+from typing import Annotated, ClassVar
 
-Reads DATABASE_URL from the environment (with safe fallback). Exposes:
-- ``engine`` and ``SessionLocal`` for app code.
-- ``Base`` (typed declarative base) for ORM models.
-- ``get_db`` FastAPI dependency.
-- ``init_db`` for non-Alembic local bootstrap (development only).
-"""
-from __future__ import annotations
-
-import os
-from typing import Generator
-
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from fastapi import Depends
+from sqlalchemy import DateTime, Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-load_dotenv()
+from app.config import settings
 
-DATABASE_URL: str = os.getenv(
-    "DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:5435/biblioteca_db",
-)
 
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
-)
+def connect(url: str) -> Engine:
+    """Sessions run in UTC, so the dates in the responses do not depend on the server."""
+    in_utc = {"options": "-c timezone=UTC"}
+    return create_engine(
+        url, connect_args=in_utc, pool_pre_ping=True, pool_size=10, max_overflow=30
+    )
 
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
-    expire_on_commit=False,
-)
+
+engine = connect(settings.database_url)
+SessionLocal = sessionmaker(engine, autoflush=False, expire_on_commit=False)
 
 
 class Base(DeclarativeBase):
-    """SQLAlchemy 2.0 typed declarative base."""
+    type_annotation_map: ClassVar = {datetime: DateTime(timezone=True)}
 
 
-def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency that provides a SQLAlchemy session per request."""
-    db = SessionLocal()
-    try:
+def get_db() -> Iterator[Session]:
+    """One transaction per request: it commits if the route returns and rolls back if it raises."""
+    with SessionLocal.begin() as db:
         yield db
-    finally:
-        db.close()
 
 
-def init_db() -> None:
-    """Create all tables.
-
-    For development bootstrap only — production should use Alembic migrations.
-    """
-    Base.metadata.create_all(bind=engine)
+# "function" commits before the response goes out, so nobody is told about unsaved work
+Db = Annotated[Session, Depends(get_db, scope="function")]
