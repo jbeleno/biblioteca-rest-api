@@ -5,7 +5,7 @@ SQLAlchemy 2.0 style: uses ``select()`` + ``Session.execute()`` instead of
 """
 from __future__ import annotations
 
-from typing import List, Optional, Sequence
+from typing import Optional, Sequence
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, joinedload
@@ -167,7 +167,7 @@ def update_libro(
     if not db_libro:
         return None
 
-    update_data = libro_update.model_dump(exclude_unset=True)
+    update_data = libro_update.model_dump(exclude_unset=True, exclude_none=True)
 
     if "autor_id" in update_data:
         if not get_autor(db, update_data["autor_id"]):
