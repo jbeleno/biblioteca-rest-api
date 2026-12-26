@@ -1,0 +1,101 @@
+{
+  "operation": "POST /autores",
+  "method": "POST",
+  "path_template": "/autores",
+  "fingerprint": "3bca911b",
+  "case_id": "gCweHp",
+  "code_sample": "curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d $'\\x00\\x00\\x00\\x00\\x00' http://127.0.0.1:18913/autores",
+  "sequence": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:18913/autores",
+      "url_template": "http://127.0.0.1:18913/autores",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Authorization": "[Filtered]",
+        "X-Schemathesis-TestCaseId": "gCweHp",
+        "Content-Type": "application/json",
+        "Content-Length": "5"
+      },
+      "response": {
+        "status_code": 400,
+        "headers": {
+          "date": "Sat, 26 Dec 2026 10:14:41 GMT",
+          "server": "uvicorn",
+          "content-length": "119",
+          "content-type": "application/problem+json",
+          "vary": "Origin"
+        },
+        "body": "{\"type\":\"urn:biblioteca:bad_request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"There was an error parsing the body\"}"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "status_code_conformance",
+          "status": "failure",
+          "message": "Undocumented status code\n\nReceived: 400\nDocumented: 201, 422, 401, 403"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.00027129193767905235,
+          "mode": "negative"
+        },
+        "components": {
+          "BODY": "negative"
+        },
+        "phase": {
+          "name": "fuzzing",
+          "data": {
+            "type": "FuzzingPhaseData",
+            "description": "Invalid syntax: random bytes",
+            "location": null,
+            "parameter": null,
+            "parameter_location": "BODY",
+            "mutations": [
+              {
+                "path": [],
+                "parameter_location": "body",
+                "schema_pointer": "",
+                "channel": "schema",
+                "operator": "syntax_fuzzing",
+                "keywords": [],
+                "parameter": null,
+                "original_value": null,
+                "new_value": null
+              }
+            ]
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/autores",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {
+        "Authorization": "[Filtered]"
+      },
+      "cookies": {},
+      "case_body": {
+        "encoding": "base64",
+        "value": "AAAAAAA="
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "POST /autores",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": [
+    "EGotas"
+  ]
+}

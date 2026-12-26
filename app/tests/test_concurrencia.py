@@ -123,3 +123,15 @@ def test_mixed_traffic_on_one_work_keeps_the_rules(library: Library) -> None:
     ).one()
     assert waiting + ready == len(MEMBERS)
     assert ready == usable - on_loan
+
+
+def test_books_that_swap_works_do_not_wait_for_each_other(library: Library) -> None:
+    for titulo in ("A", "A", "A", "B", "B", "B"):
+        library.book(titulo, copies=0)
+
+    answers = at_once(
+        library,
+        [(BEA, "PUT", f"/libros/{n}", {"titulo": "B" if n <= 3 else "A"}) for n in range(1, 7)],
+    )
+
+    assert set(answers) <= {200, 409}

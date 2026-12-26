@@ -19,9 +19,19 @@ def lock_work(db: Session, obra_id: int) -> Obra:
     return obra
 
 
+def lock_works(db: Session, *ids: int | None) -> None:
+    """Lowest id first: two books that swap works would otherwise wait for each other."""
+    works = select(Obra).where(Obra.id.in_(ids)).order_by(Obra.id).with_for_update()
+    db.scalars(works.execution_options(populate_existing=True)).all()
+
+
 def moved_meanwhile() -> DomainError:
     """For whoever locks the work of a book and finds the book in another one."""
     return DomainError("libro_cambiado", "Alguien acaba de cambiar este libro: reinténtalo")
+
+
+def find_work(db: Session, autor_id: int, titulo: str) -> int | None:
+    return db.scalar(select(Obra.id).where(Obra.autor_id == autor_id, Obra.titulo == titulo))
 
 
 def work_id(db: Session, autor_id: int, titulo: str) -> int:
@@ -36,11 +46,13 @@ def work_id(db: Session, autor_id: int, titulo: str) -> int:
 
 
 def change_work(db: Session, libro: Libro, autor_id: int, titulo: str) -> None:
-    """Rename the (locked) work if this is its only edition; otherwise move just this edition."""
+    """Rename the work if this is its only edition; otherwise move just this edition.
+
+    Both works, if the other one exists, come locked.
+    """
     work = libro.obra
-    target = db.scalar(select(Obra.id).where(Obra.autor_id == autor_id, Obra.titulo == titulo))
     editions = db.scalar(select(func.count()).where(Libro.obra_id == work.id))
-    if target is None and editions == 1:
+    if editions == 1 and find_work(db, autor_id, titulo) is None:
         _require_author(db, autor_id)
         just_created = DomainError("obra_repetida", "Esa obra se acaba de crear: reinténtalo")
         with conflicts(db, uq_obras_autor_titulo=just_created):

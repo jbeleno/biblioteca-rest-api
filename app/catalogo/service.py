@@ -4,7 +4,14 @@ from sqlalchemy.orm import Session, joinedload, with_expression
 
 from app.catalogo.schemas import AutorCreate, LibroCreate, LibroUpdate
 from app.catalogo.search import matching
-from app.catalogo.works import change_work, forget_empty_work, lock_work, moved_meanwhile, work_id
+from app.catalogo.works import (
+    change_work,
+    find_work,
+    forget_empty_work,
+    lock_works,
+    moved_meanwhile,
+    work_id,
+)
 from app.common import contains
 from app.errors import DomainError, InvalidRequest, NotFound, conflicts
 from app.models import Autor, Ejemplar, Libro, Obra
@@ -69,12 +76,15 @@ def create_libro(db: Session, data: LibroCreate) -> Libro:
 
 
 def update_libro(db: Session, libro_id: int, data: LibroUpdate) -> Libro:
-    libro = lock_libro(db, libro_id)
+    libro = get_libro(db, libro_id)
+    autor_id, titulo = data.autor_id or libro.autor_id, data.titulo or libro.titulo
+    libro = lock_libro(db, libro_id, find_work(db, autor_id, titulo))
+    if (autor_id, titulo) != (data.autor_id or libro.autor_id, data.titulo or libro.titulo):
+        raise moved_meanwhile()
     with conflicts(db, ix_libros_isbn=_repeated_isbn(data.isbn or libro.isbn)):
         libro.isbn = data.isbn or libro.isbn
         libro.ano_publicacion = data.ano_publicacion or libro.ano_publicacion
-    titulo, autor_id = data.titulo or libro.titulo, data.autor_id or libro.autor_id
-    if (titulo, autor_id) != (libro.titulo, libro.autor_id):
+    if (autor_id, titulo) != (libro.autor_id, libro.titulo):
         change_work(db, libro, autor_id, titulo)
     return get_libro(db, libro_id)
 
@@ -89,11 +99,12 @@ def delete_libro(db: Session, libro_id: int) -> None:
     forget_empty_work(db, libro.obra_id)
 
 
-def lock_libro(db: Session, libro_id: int) -> Libro:
-    """The book as it is once its work is ours."""
-    work = lock_work(db, get_libro(db, libro_id).obra_id)
+def lock_libro(db: Session, libro_id: int, destination: int | None = None) -> Libro:
+    """The book as it is once its work is ours, and the one it moves to if there is one."""
+    obra_id = get_libro(db, libro_id).obra_id
+    lock_works(db, obra_id, destination)
     libro = get_libro(db, libro_id)
-    if libro.obra_id != work.id:
+    if libro.obra_id != obra_id:
         raise moved_meanwhile()
     return libro
 

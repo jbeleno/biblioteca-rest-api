@@ -90,7 +90,7 @@ Una reserva sin recoger caduca en la siguiente operación sobre su obra. `python
 
 ## Dos personas a la vez
 
-Toda operación de circulación espera su turno con un candado de fila sobre la **obra**, y sobre el **socio** cuando hay cupos. El orden es siempre socio, obra y después libros y ejemplares: en otro orden se bloquean entre sí. Los índices únicos parciales son la última defensa, también para quien escriba en la base sin pasar por la API.
+Toda operación de circulación espera su turno con un candado de fila sobre la **obra**, y sobre el **socio** cuando hay cupos. El orden es siempre socio, obra (si son dos, primero la de `id` menor) y después libros y ejemplares: en otro orden se bloquean entre sí. Los índices únicos parciales son la última defensa, también para quien escriba en la base sin pasar por la API.
 
 `app/tests/test_concurrencia.py` lanza ocho o más peticiones simultáneas contra PostgreSQL: el último ejemplar se presta una vez, el cupo se respeta y una devolución repetida genera una sola multa.
 

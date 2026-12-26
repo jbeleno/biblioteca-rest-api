@@ -1,0 +1,99 @@
+{
+  "operation": "POST /reservas",
+  "method": "POST",
+  "path_template": "/reservas",
+  "fingerprint": "f4bdcb5c",
+  "case_id": "PL6pUf",
+  "code_sample": "curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '\ufffd' http://127.0.0.1:18913/reservas",
+  "sequence": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:18913/reservas",
+      "url_template": "http://127.0.0.1:18913/reservas",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Authorization": "[Filtered]",
+        "X-Schemathesis-TestCaseId": "PL6pUf",
+        "Content-Type": "application/json",
+        "Content-Length": "1"
+      },
+      "response": {
+        "status_code": 400,
+        "headers": {
+          "date": "Sat, 26 Dec 2026 10:14:41 GMT",
+          "server": "uvicorn",
+          "content-length": "119",
+          "content-type": "application/problem+json",
+          "vary": "Origin"
+        },
+        "body": "{\"type\":\"urn:biblioteca:bad_request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"There was an error parsing the body\"}"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "status_code_conformance",
+          "status": "failure",
+          "message": "Undocumented status code\n\nReceived: 400\nDocumented: 201, 422, 401, 403, 404, 409"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.0002978330012410879,
+          "mode": "negative"
+        },
+        "components": {
+          "BODY": "negative"
+        },
+        "phase": {
+          "name": "fuzzing",
+          "data": {
+            "type": "FuzzingPhaseData",
+            "description": "Invalid syntax: random bytes",
+            "location": null,
+            "parameter": null,
+            "parameter_location": "BODY",
+            "mutations": [
+              {
+                "path": [],
+                "parameter_location": "body",
+                "schema_pointer": "",
+                "channel": "schema",
+                "operator": "syntax_fuzzing",
+                "keywords": [],
+                "parameter": null,
+                "original_value": null,
+                "new_value": null
+              }
+            ]
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/reservas",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {
+        "Authorization": "[Filtered]"
+      },
+      "cookies": {},
+      "case_body": {
+        "encoding": "base64",
+        "value": "wg=="
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "POST /reservas",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}
