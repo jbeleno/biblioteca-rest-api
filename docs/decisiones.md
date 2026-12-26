@@ -1,41 +1,38 @@
-# Preguntas técnicas y decisiones de diseño
+# Decisiones de diseño
 
-Cómo escalaría, aseguraría y extendería el proyecto. Lo que se describe en condicional no está implementado.
+El modelo de datos y la concurrencia están en [modelo.md](modelo.md).
 
-## Autenticación y autorización
+## Sesiones con token opaco, no JWT
 
-No hay. Lo haría con **JWT y OAuth2**:
+`POST /token` devuelve un token aleatorio y la base guarda solo su SHA-256. Se revoca al cerrar sesión o cambiar la clave, y no obliga a custodiar una clave de firma. Cuesta una consulta por petición con sesión, que va por la clave primaria. Se usa como un token de OAuth2 cualquiera, también desde `/docs`.
 
-- Endpoint `/token` que recibe credenciales y devuelve un JWT de expiración corta (15-30 min), con **refresh tokens** de expiración más larga.
-- Contraseñas hasheadas con Argon2 o bcrypt.
-- Roles (`admin`, `editor`, `reader`) como claims del JWT.
-- Endpoints protegidos con una dependencia de FastAPI.
+Las claves se guardan con scrypt, que viene en la biblioteca estándar, con uno de los perfiles que [recomienda OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Un email desconocido tarda lo mismo en fallar que una clave incorrecta.
 
-## Escalado
+## Una transacción por petición
 
-Ya está: índices en las columnas de filtro y un pool de conexiones con `pool_pre_ping`.
+Se confirma antes de responder: si la base no pudo guardar, el cliente no recibe un «creado». Cualquier error la deshace entera.
 
-- Corto plazo: **Redis** para cachear listados y búsquedas frecuentes, y rate limiting.
-- Si crece: balanceador frente a varias réplicas de la API, réplicas de lectura de PostgreSQL y sesiones async.
+## Errores
+
+Todos salen como [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). El código que un programa debe mirar es `type`; `detail` es para personas y puede cambiar. Una carrera que llega hasta la base se traduce por el nombre de la restricción que saltó, no por el texto del mensaje.
+
+## Búsqueda
+
+PostgreSQL guarda junto a cada título y cada nombre de autor una copia sin tildes ni mayúsculas (columnas generadas `titulo_buscable` y `nombre_buscable`), con un índice de trigramas. Ocupa más, pero buscar no vuelve a quitar tildes fila a fila. `%` y `_` se buscan como texto. Con una o dos letras no hay trigramas y PostgreSQL recorre la tabla.
+
+La función que las calcula, `normalizar`, está declarada `IMMUTABLE`, como exige una columna generada. Si algún día se cambia el diccionario de `unaccent`, hay que recalcularlas: `UPDATE obras SET titulo = titulo` y `UPDATE autores SET nombre = nombre`.
 
 ## Paginación
 
-Está implementada como **limit-offset**: `skip` (0 por defecto) y `limit` (10 por defecto, máximo 100), con `items`, `total`, `skip` y `limit` en la respuesta. Para volúmenes grandes usaría paginación por cursor, que no recorre las filas anteriores; a esta escala limit-offset basta.
+`skip` y `limit`, en un orden fijo. Primero se eligen los `id` de la página y después se cargan sus datos, así que lo que se salta casi no cuesta.
 
-## Seguridad
+## Rendimiento
 
-Ya está:
+@@TABLA@@
 
-- Consultas construidas con SQLAlchemy, sin SQL concatenado.
-- Validación de entrada con Pydantic.
-- Credenciales por variables de entorno.
-- Restricciones `UNIQUE`, `NOT NULL` y `ON DELETE CASCADE` en la base de datos.
+## Lo que se dejó fuera
 
-Falta para producción: CORS restringido (hoy `*`), HTTPS, rate limiting, cabeceras de seguridad y escaneo de dependencias.
-
-## Pendiente
-
-- Endpoints para autores (hoy solo se crean por SQL).
-- Autenticación y rate limiting.
-- Sesiones async de SQLAlchemy.
-- Paginación por cursor.
+- **Varios autores por obra:** la API identifica al autor con un solo `autor_id`.
+- **El dígito de control del ISBN no se comprueba:** los datos de ejemplo llevan números inventados.
+- **Tarifas y plazos por tipo de socio o de libro:** hay una sola regla para todos, en `.env`.
+- **Caché, réplicas y sesiones asíncronas:** con estas cifras no hacen falta.
