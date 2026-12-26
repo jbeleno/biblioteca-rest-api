@@ -148,7 +148,7 @@ def test_authors_are_listed_and_searched(library: Library) -> None:
     library.call("POST", "/autores", {"nombre": "Julio Cortázar"}, status=201)
 
     assert library.call("GET", "/autores")["total"] == 2
-    found = library.call("GET", "/autores?nombre=cortazar")["items"]
+    found = library.call("GET", "/autores?nombre= cortazar ")["items"]
     assert [autor["nombre"] for autor in found] == ["Julio Cortázar"]
 
 

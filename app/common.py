@@ -30,7 +30,7 @@ OptionalId = Annotated[int | None, Query(ge=1, le=MAX_INTEGER)]
 def contains(column: SQLColumnExpression[str], text: str) -> ColumnElement[bool]:
     """Whatever the accents and capitals of ``text``; the column must have none."""
     # Escaped once normalized, which turns signs such as ％ into wildcards
-    escaped = func.regexp_replace(func.normalizar(text), r"([\\%_])", r"\\\1", "g")
+    escaped = func.regexp_replace(func.normalizar(text.strip()), r"([\\%_])", r"\\\1", "g")
     return column.contains(escaped)
 
 
