@@ -1,5 +1,5 @@
-import pytest
 from fastapi import status
+
 from app import crud, schemas
 
 
@@ -43,7 +43,7 @@ def test_create_libro_invalid_data(client):
         "autor_id": 1
     }
     response = client.post("/libros", json=invalid_data)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 def test_get_libro_success(client, sample_autor_data, sample_libro_data, db):
@@ -262,3 +262,15 @@ def test_list_libros_with_autor_id_filter(client, sample_autor_data, db):
     assert len(data["items"]) == 2
     assert data["total"] == 2
 
+
+
+def test_update_libro_ignores_explicit_nulls(client, sample_autor_data, sample_libro_data, db):
+    autor = crud.create_autor(db=db, autor=schemas.AutorCreate(**sample_autor_data))
+    sample_libro_data["autor_id"] = autor.id
+    libro = crud.create_libro(db=db, libro=schemas.LibroCreate(**sample_libro_data))
+
+    response = client.put(f"/libros/{libro.id}", json={"titulo": None, "ano_publicacion": 1970})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["titulo"] == sample_libro_data["titulo"]
+    assert response.json()["ano_publicacion"] == 1970

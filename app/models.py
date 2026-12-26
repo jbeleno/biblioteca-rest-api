@@ -11,8 +11,9 @@ from app.database import Base
 
 
 def _utc_now() -> datetime:
-    """Timezone-aware UTC now (replaces deprecated ``datetime.utcnow``)."""
-    return datetime.now(timezone.utc)
+    """Current UTC time, naive to match the ``timestamp without time zone`` columns."""
+    # An aware value would be converted to the server's time zone on insert
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Autor(Base):
