@@ -15,13 +15,13 @@ from app.catalogo.works import (
 from app.common import contains
 from app.errors import DomainError, InvalidRequest, NotFound, conflicts
 from app.models import Autor, Ejemplar, Libro, Obra
-from app.models.availability import AVAILABLE
+from app.models.availability import AWAITED, FREE
 
 _copies = select(func.count()).where(Ejemplar.libro_id == Libro.id).correlate(Libro)
 LIBRO_DETAILS = (
     joinedload(Libro.obra).joinedload(Obra.autor),
     with_expression(Libro.ejemplares, _copies.where(Ejemplar.baja_en.is_(None)).scalar_subquery()),
-    with_expression(Libro.disponibles, _copies.where(AVAILABLE).scalar_subquery()),
+    with_expression(Libro.disponibles, _copies.where(FREE, ~AWAITED).scalar_subquery()),
 )
 
 

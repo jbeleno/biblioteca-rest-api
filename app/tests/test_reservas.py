@@ -57,6 +57,7 @@ def test_an_unclaimed_turn_passes_to_the_next(library: Library) -> None:
         library.reserve(libro["obra_id"], socio)
     library.sql("UPDATE reservas SET lista_hasta = now() WHERE estado = 'lista'")
 
+    assert library.call("GET", "/libros/1")["disponibles"] == 0
     assert code(library.lend(1, EVA, status=409)) == "ejemplar_apartado"
     library.lend(1, LUIS)
 

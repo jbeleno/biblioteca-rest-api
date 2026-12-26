@@ -86,7 +86,7 @@ stateDiagram-v2
 
 Regla: mientras alguien espera, ningún ejemplar de la obra está libre. Cada operación que mueve ejemplares termina repartiéndolos por orden de llegada (`app/circulacion/queue.py`).
 
-Una reserva sin recoger caduca en la siguiente operación sobre su obra. `python -m app.cli caducar` pasa el turno en las obras que nadie toca; se puede programar cada hora.
+Una reserva sin recoger caduca en la siguiente operación sobre su obra que termine bien. Hasta entonces, si alguien espera, `disponibles` es 0. `python -m app.cli caducar` pasa el turno en las obras que nadie toca; se puede programar cada hora.
 
 ## Dos personas a la vez
 

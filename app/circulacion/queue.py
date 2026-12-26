@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.catalogo.works import lock_work
 from app.config import settings
 from app.models import Ejemplar, EstadoReserva, Libro, Reserva
-from app.models.availability import AVAILABLE
+from app.models.availability import FREE
 
 
 def take_turn(db: Session, obra_id: int) -> None:
@@ -38,7 +38,7 @@ def share_out(db: Session, obra_id: int) -> None:
     free = db.scalars(
         select(Ejemplar.id)
         .join(Ejemplar.libro)
-        .where(Libro.obra_id == obra_id, AVAILABLE)
+        .where(Libro.obra_id == obra_id, FREE)
         .order_by(Ejemplar.id)
         .limit(len(waiting))
     ).all()
