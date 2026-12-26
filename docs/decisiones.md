@@ -12,6 +12,8 @@ Las claves se guardan con scrypt, que viene en la biblioteca estándar, con uno 
 
 Se confirma antes de responder: si la base no pudo guardar, el cliente no recibe un «creado». Cualquier error la deshace entera.
 
+Entran a la vez tantas peticiones como conexiones hay (40 por proceso); las demás esperan su turno sin ocupar un hilo. Sin ese límite, unas se quedan con las conexiones y otras con los hilos, y nadie avanza.
+
 ## Errores
 
 Todos salen como [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). El código que un programa debe mirar es `type`; `detail` es para personas y puede cambiar. Una carrera que llega hasta la base se traduce por el nombre de la restricción que saltó, no por el texto del mensaje.

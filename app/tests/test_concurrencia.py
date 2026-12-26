@@ -7,6 +7,7 @@ from threading import Barrier
 import pytest
 
 from app.config import settings
+from app.database import CONNECTIONS
 from app.tests.library import ANA, BEA, Json, Library
 
 MEMBERS = range(2, 10)
@@ -135,3 +136,9 @@ def test_books_that_swap_works_do_not_wait_for_each_other(library: Library) -> N
     )
 
     assert set(answers) <= {200, 409}
+
+
+def test_more_people_than_connections_wait_for_their_turn(library: Library) -> None:
+    crowd = 3 * CONNECTIONS
+
+    assert at_once(library, [(BEA, "GET", "/prestamos", None)] * crowd) == {200: crowd}
