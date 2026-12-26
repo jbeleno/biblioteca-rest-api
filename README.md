@@ -131,7 +131,7 @@ Los tests corren sobre PostgreSQL: levantan uno temporal si `initdb` está en el
 - **`401` al crear un libro**: hace falta la sesión de un bibliotecario.
 - **`extension "unaccent" is not available`**: instala el paquete `contrib` de tu PostgreSQL.
 - **Puerto ocupado**: cambia `API_PORT` o `DB_PORT_HOST` en `.env`.
-- **Vienes de la versión 2**: `alembic upgrade head` conserva tus libros. [Qué cambia](docs/modelo.md#migrar-desde-la-versión-2).
+- **Vienes de la versión 2**: `alembic upgrade head` conserva tus libros; con Docker, copia antes los datos. [Cómo se hace](docs/modelo.md#migrar-desde-la-versión-2).
 
 ## Estructura
 

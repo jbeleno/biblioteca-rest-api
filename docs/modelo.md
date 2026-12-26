@@ -98,4 +98,18 @@ Toda operación de circulación espera su turno con un candado de fila sobre la 
 
 `alembic upgrade head` agrupa los libros con el mismo autor y título exacto en una obra y conserva los `id`, los ISBN y las fechas. Los libros quedan sin ejemplares, porque la base anterior no dice cuántos hay: se añaden con `POST /libros/{id}/ejemplares`.
 
+Con Docker hay que copiar los datos antes de actualizar: la versión 2 usa PostgreSQL 15 y esta, PostgreSQL 19 con un volumen nuevo, que empieza vacío.
+
+```bash
+docker compose up -d db                                     # todavía en la versión 2
+docker compose exec -T db pg_dump -U postgres biblioteca_db > copia.sql
+docker compose down
+git pull
+docker compose up -d --wait db
+docker compose exec -T db psql -U postgres -d biblioteca_db -v ON_ERROR_STOP=1 < copia.sql
+docker compose up --build
+```
+
+El volumen anterior (`biblioteca-rest-api_postgres_data`) no se borra. Si ya arrancaste la versión 3 sin copia, para los contenedores, borra solo el volumen `biblioteca-rest-api_postgres19_data` y empieza por el primer comando después de `git checkout 255b3f4`, que es la versión 2; en lugar de `git pull`, `git checkout main`.
+
 `alembic downgrade 94c64939026d` devuelve el esquema y los libros de la versión 2, pero borra socios, ejemplares, préstamos, reservas y multas.
