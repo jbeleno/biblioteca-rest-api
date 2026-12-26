@@ -28,7 +28,23 @@ La función que las calcula, `normalizar`, está declarada `IMMUTABLE`, como exi
 
 ## Rendimiento
 
-@@TABLA@@
+Milisegundos por petición con 200 000 libros, 300 000 ejemplares, 520 000 préstamos y 20 000 socios generados, en un portátil Apple Silicon con PostgreSQL 14 y un solo proceso de uvicorn. Es la mediana de tres rondas en una máquina que hacía otras cosas a la vez.
+
+| Petición | 1 cliente, p50 | 1 cliente, p95 | 8 clientes, p95 |
+|---|---|---|---|
+| Un libro | 1,2 | 1,6 | 5,8 |
+| Lista, primera página | 6,6 | 7,1 | 15 |
+| Lista, saltando 100 000 | 8,6 | 9,1 | 26 |
+| Buscar un título raro | 4,1 | 4,4 | 11 |
+| Buscar un título frecuente (9900 coincidencias) | 13 | 13 | 39 |
+| Buscar dos letras (56 000 coincidencias) | 20 | 22 | 73 |
+| Buscar por título o autor (20 000 coincidencias) | 47 | 60 | 83 |
+| Préstamos vencidos | 2,4 | 2,9 | 26 |
+| Todos los préstamos | 8,7 | 9,7 | 30 |
+
+Una lista hace tres consultas (los `id`, sus datos y el total) y una más si lleva sesión, sea cual sea el tamaño de la página. Lo que más pesa en las búsquedas frecuentes es contar el total.
+
+Las conexiones piden a PostgreSQL un plan para cada texto (`plan_cache_mode=force_custom_plan`). Con un plan común para todos, buscar dos letras recorre el índice entero.
 
 ## Lo que se dejó fuera
 
