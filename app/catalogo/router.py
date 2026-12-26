@@ -28,7 +28,7 @@ def list_autores(db: Db, page: Page, nombre: SearchText = None) -> dict[str, obj
 
 @router.post(
     "/autores", response_model=AutorResponse, status_code=status.HTTP_201_CREATED,
-    dependencies=staff, responses=problems(401, 403), tags=["Autores"],
+    dependencies=staff, responses=problems(400, 401, 403), tags=["Autores"],
 )
 def create_autor(db: Db, autor: AutorCreate) -> object:
     return service.create_autor(db, autor)

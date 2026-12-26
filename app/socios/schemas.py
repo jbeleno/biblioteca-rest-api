@@ -18,8 +18,12 @@ Password = Annotated[str, Field(min_length=10, max_length=128, examples=["una fr
 class SocioCreate(BaseModel):
     nombre: Annotated[Text, StringConstraints(max_length=200), Field(examples=["Ana Ruiz"])]
     email: Annotated[
-        Text,
-        StringConstraints(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            max_length=254,
+            pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$",
+        ),
         AfterValidator(_lower),
         Field(examples=["ana@example.com"]),
     ]

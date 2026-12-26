@@ -3,7 +3,7 @@
   "method": "GET",
   "path_template": "/libros/buscar",
   "fingerprint": "5859d99d",
-  "case_id": "iKeczW",
+  "case_id": "UqL9tZ",
   "code_sample": "curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18913/libros/buscar?skip=0'",
   "sequence": [
     {
@@ -16,12 +16,12 @@
         "Accept": "*/*",
         "Connection": "keep-alive",
         "Authorization": "[Filtered]",
-        "X-Schemathesis-TestCaseId": "iKeczW"
+        "X-Schemathesis-TestCaseId": "UqL9tZ"
       },
       "response": {
         "status_code": 400,
         "headers": {
-          "date": "Sat, 26 Dec 2026 10:14:40 GMT",
+          "date": "Sat, 26 Dec 2026 10:17:10 GMT",
           "server": "uvicorn",
           "content-length": "122",
           "content-type": "application/problem+json",
@@ -39,7 +39,7 @@
       ],
       "meta": {
         "generation": {
-          "time": 1.500011421740055e-06,
+          "time": 1.5828991308808327e-06,
           "mode": "positive"
         },
         "components": {
@@ -87,6 +87,8 @@
     }
   ],
   "aliases": [
-    "MdasiG"
+    "MdasiG",
+    "iKeczW",
+    "Pjb3Xk"
   ]
 }

@@ -15,7 +15,7 @@ router = APIRouter(responses=problems(401, 422))
 staff = [Depends(librarian)]
 
 
-@router.post("/token", tags=["Sesión"])
+@router.post("/token", responses=problems(400), tags=["Sesión"])
 def log_in(db: Db, form: Annotated[OAuth2PasswordRequestForm, Depends()]) -> TokenResponse:
     """`username` es el email. El token se manda en `Authorization: Bearer …`."""
     return service.open_session(db, form.username, form.password)
@@ -33,7 +33,7 @@ def get_me(socio: Member) -> object:
 
 @router.put(
     "/socios/yo/clave", status_code=status.HTTP_204_NO_CONTENT,
-    responses=problems(409), tags=["Socios"],
+    responses=problems(400, 409), tags=["Socios"],
 )
 def change_password(db: Db, socio: Member, change: PasswordChange) -> None:
     """Cierra todas las sesiones, también la que hace el cambio."""
@@ -51,7 +51,7 @@ def list_socios(db: Db, page: Page, buscar: SearchText = None) -> dict[str, obje
 
 @router.post(
     "/socios", response_model=SocioResponse, status_code=status.HTTP_201_CREATED,
-    dependencies=staff, responses=problems(403, 409), tags=["Socios"],
+    dependencies=staff, responses=problems(400, 403, 409), tags=["Socios"],
 )
 def create_socio(db: Db, socio: SocioCreate) -> object:
     return service.create_socio(db, socio)

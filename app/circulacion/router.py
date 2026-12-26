@@ -39,7 +39,7 @@ def list_copies(db: Db, libro_id: PathId, page: Page) -> dict[str, object]:
 @router.post(
     "/libros/{libro_id}/ejemplares", response_model=EjemplarResponse,
     status_code=status.HTTP_201_CREATED, dependencies=staff,
-    responses=problems(401, 403, 404, 409), tags=["Ejemplares"],
+    responses=problems(400, 401, 403, 404, 409), tags=["Ejemplares"],
 )
 def add_copy(db: Db, libro_id: PathId, ejemplar: EjemplarCreate) -> object:
     return copies.add_copy(db, libro_id, ejemplar)
@@ -56,7 +56,7 @@ def retire_copy(db: Db, ejemplar_id: PathId) -> None:
 
 @router.post(
     "/prestamos", response_model=PrestamoResponse, status_code=status.HTTP_201_CREATED,
-    dependencies=staff, responses=problems(401, 403, 404, 409), tags=["Préstamos"],
+    dependencies=staff, responses=problems(400, 401, 403, 404, 409), tags=["Préstamos"],
 )
 def lend(db: Db, prestamo: PrestamoCreate) -> object:
     return loans.lend(db, prestamo)
@@ -93,7 +93,7 @@ def give_back(db: Db, caller: Librarian, prestamo_id: PathId) -> object:
 
 @router.post(
     "/reservas", response_model=ReservaResponse, status_code=status.HTTP_201_CREATED,
-    responses=problems(401, 403, 404, 409), tags=["Reservas"],
+    responses=problems(400, 401, 403, 404, 409), tags=["Reservas"],
 )
 def reserve(db: Db, caller: Member, reserva: ReservaCreate) -> object:
     """Con un ejemplar libre queda `lista` en el acto; si no, `en_cola`."""

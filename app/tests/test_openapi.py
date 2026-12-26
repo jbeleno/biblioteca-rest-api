@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.tests.library import Library
+from app.tests.library import BEA, Library
 
 OPERATIONS = [
     pytest.param(operation, id=f"{method.upper()} {path}")
@@ -19,7 +19,7 @@ OPERATIONS = [
 def test_every_error_is_described_as_a_problem(operation: dict[str, dict[str, object]]) -> None:
     errors = {status: r for status, r in operation["responses"].items() if status >= "400"}
 
-    assert errors
+    assert ("requestBody" in operation) <= ("400" in errors)
     for response in errors.values():
         assert "#/components/schemas/Problem" in str(response)
         assert "application/problem+json" in str(response)
@@ -34,6 +34,14 @@ def test_the_example_of_each_body_is_accepted(library: Library) -> None:
         fields = schemas[name]["properties"].items()
         example = {key: field["examples"][0] for key, field in fields if "examples" in field}
         library.call("POST", path, example, status=201)
+
+
+def test_a_body_that_cannot_be_read_is_a_bad_request(library: Library) -> None:
+    headers = library.headers(BEA) | {"Content-Type": "application/json"}
+    response = library.client.post("/libros", content=b"\xff", headers=headers)
+
+    assert response.status_code == 400
+    assert response.json()["type"] == "urn:biblioteca:bad_request"
 
 
 def test_unknown_routes_and_methods_answer_like_the_rest(client: TestClient) -> None:

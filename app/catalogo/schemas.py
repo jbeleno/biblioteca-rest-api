@@ -40,7 +40,11 @@ Isbn = Annotated[
     AfterValidator(_clean_isbn),
     Field(description="10 o 13 dígitos; se quitan guiones y espacios", examples=["9788437604947"]),
 ]
-Year = Annotated[int, AfterValidator(_check_year), Field(examples=[1967])]
+Year = Annotated[
+    int,
+    AfterValidator(_check_year),
+    Field(description="Mayor que 1000 y no futuro", examples=[1967]),
+]
 Title = Annotated[Text, StringConstraints(max_length=300), Field(examples=["Cien años de soledad"])]
 AuthorId = Annotated[int, Field(ge=1, le=MAX_INTEGER, examples=[1])]
 
