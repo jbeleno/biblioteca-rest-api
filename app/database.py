@@ -11,10 +11,14 @@ from app.config import settings
 
 
 def connect(url: str) -> Engine:
-    """Sessions run in UTC, so the dates in the responses do not depend on the server."""
-    in_utc = {"options": "-c timezone=UTC"}
+    """Every session runs with these settings, whatever the server says.
+
+    - UTC, so that the dates in the responses do not depend on it.
+    - Plans made for each text searched: a plan for any text reads the whole index for short ones.
+    """
+    options = "-c timezone=UTC -c plan_cache_mode=force_custom_plan"
     return create_engine(
-        url, connect_args=in_utc, pool_pre_ping=True, pool_size=10, max_overflow=30
+        url, connect_args={"options": options}, pool_pre_ping=True, pool_size=10, max_overflow=30
     )
 
 
