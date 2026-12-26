@@ -25,7 +25,9 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:?DB_PASSWORD is required}@db:5432/${DB_NAME:-biblioteca_db}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}@db:5432/${DB_NAME:-biblioteca_db}
+      # Outside the URL, where characters such as @ or / would break it
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     ports:
       - "${API_PORT:-8000}:8000"
 

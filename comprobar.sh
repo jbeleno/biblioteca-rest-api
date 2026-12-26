@@ -12,11 +12,13 @@ paso() {
 nombre="biblioteca-rest-api-comprobar-$$"
 compose=(docker compose --project-name "$nombre" --env-file .env.example)
 export DB_PORT_HOST=0 API_PORT=0
+export DB_PASSWORD='cl@ve/larga' # con los signos que romperían una URL
+export PGPASSWORD=$DB_PASSWORD
 trap '"${compose[@]}" down --volumes --rmi local >/dev/null 2>&1 || true' EXIT
 
 paso "${compose[@]}" up --detach --wait db
 servidor=$("${compose[@]}" port db 5432)
-export TEST_DATABASE_URL="postgresql://postgres:postgres@$servidor/postgres"
+export TEST_DATABASE_URL="postgresql://postgres@$servidor/postgres"
 for python in 3.12 3.14; do
   con_python=(uv run --isolated --locked --python "$python")
   paso "${con_python[@]}" ruff check .
