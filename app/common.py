@@ -29,8 +29,9 @@ OptionalId = Annotated[int | None, Query(ge=1, le=MAX_INTEGER)]
 
 def contains(column: SQLColumnExpression[str], text: str) -> ColumnElement[bool]:
     """Whatever the accents and capitals of ``text``; the column must have none."""
-    escaped = text.replace("\\", r"\\").replace("%", r"\%").replace("_", r"\_")
-    return column.like(func.normalizar(f"%{escaped}%"))
+    # Escaped once normalized, which turns signs such as ％ into wildcards
+    escaped = func.regexp_replace(func.normalizar(text), r"([\\%_])", r"\\\1", "g")
+    return column.contains(escaped)
 
 
 class Paging:

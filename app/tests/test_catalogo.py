@@ -123,6 +123,8 @@ def test_pages_do_not_repeat_books_while_somebody_edits(library: Library) -> Non
         ("titulo=%25", ["100% lana"]),
         ("titulo=_", []),
         ("titulo=\\", []),
+        ("titulo=％", ["100% lana"]),
+        ("titulo=＿", []),
         ("titulo=Otoño&autor=nadie", ["CANCIÓN de otoño"]),
         ("titulo=zzz", []),
     ],
