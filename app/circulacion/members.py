@@ -11,7 +11,7 @@ from app.models import Multa, Prestamo, Socio
 
 def today() -> date:
     """The library's date, which is the one that decides whether a loan is late."""
-    return datetime.now(settings.zona).date()
+    return datetime.now(settings.zona_horaria).date()
 
 
 def whose(caller: Socio, socio_id: int | None) -> int | None:

@@ -9,7 +9,7 @@ from app.tests.library import ANA, LUIS, Library, code
 
 
 def in_days(days: int) -> str:
-    return (datetime.now(settings.zona).date() + timedelta(days=days)).isoformat()
+    return (datetime.now(settings.zona_horaria).date() + timedelta(days=days)).isoformat()
 
 
 def test_a_loan_takes_the_copy_off_the_shelf_until_it_returns(library: Library) -> None:
@@ -167,7 +167,7 @@ def test_a_loan_returned_late_blocks_even_while_the_member_is_being_checked(
     def returned_just_now() -> date:
         monkeypatch.undo()
         library.give_back(prestamo["id"])
-        return datetime.now(settings.zona).date()
+        return datetime.now(settings.zona_horaria).date()
 
     monkeypatch.setattr("app.circulacion.members.today", returned_just_now)
 
