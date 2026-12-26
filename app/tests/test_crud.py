@@ -1,5 +1,6 @@
 import pytest
-from app import crud, schemas, models
+
+from app import crud, schemas
 
 
 def test_create_autor(db, sample_autor_data):

@@ -7,7 +7,9 @@ works out of the box.
 from __future__ import annotations
 
 import os
+import sys
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
 from dotenv import load_dotenv
@@ -17,13 +19,10 @@ from sqlalchemy import engine_from_config, pool
 load_dotenv()
 
 # Make sure the project root is importable so we can import app.*
-import sys
-from pathlib import Path
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app import models  # noqa: E402, F401  - registers the models on Base.metadata
 from app.database import Base  # noqa: E402
-from app import models  # noqa: F401, E402  - register models with Base.metadata
 
 config = context.config
 
